@@ -8,11 +8,11 @@ const FETCH_TIMEOUT_MS = 15000;
 
 let _configCache = null;
 
-async function fetchWithTimeout(url) {
+async function fetchWithTimeout(url, init) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
-    return await fetch(url, { signal: controller.signal });
+    return await fetch(url, Object.assign({}, init, { signal: controller.signal }));
   } finally {
     clearTimeout(timer);
   }
@@ -85,9 +85,11 @@ function eventPageUrl(slug) {
 // Fetch event data (archived or live), normalized to the shared contract.
 let _eventDataCache = {};
 
-async function fetchEventData(ev) {
+// options.fresh skips the page cache and the browser cache (live auto-refresh).
+async function fetchEventData(ev, options) {
+  const fresh = Boolean(options && options.fresh);
   const eventId = String(ev.resultsEventId || ev.eventId);
-  if (_eventDataCache[eventId]) return _eventDataCache[eventId];
+  if (!fresh && _eventDataCache[eventId]) return _eventDataCache[eventId];
 
   let raw;
   if (ev.archived && ev.archivedDataFile) {
@@ -96,7 +98,7 @@ async function fetchEventData(ev) {
     // Ops placeholder: not on GotSport yet, so there is nothing to fetch.
     raw = { teams: [], clubs: [], matches: [] };
   } else {
-    const res = await fetchWithTimeout(API_BASE + "/api/events/" + encodeURIComponent(eventId) + "/data");
+    const res = await fetchWithTimeout(API_BASE + "/api/events/" + encodeURIComponent(eventId) + "/data", fresh ? { cache: "no-store" } : undefined);
     if (!res.ok) throw new Error(res.status === 404 ? "Results are not available yet." : "HTTP " + res.status + " fetching live data");
     raw = await res.json();
   }

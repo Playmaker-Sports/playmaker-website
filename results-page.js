@@ -68,13 +68,50 @@ async function loadResultsData(event) {
   try {
     var data = await fetchEventData(event);
     container.innerHTML = "";
-    renderScheduleStandingsSection(container, data, !event.archived);
+    var view = renderScheduleStandingsSection(container, data, !event.archived);
+    if (!event.archived) keepLiveResultsFresh(event, container, data.dataAsOf, view);
   } catch (error) {
     container.innerHTML = pageUtils.renderStateMessage("Could not load event data: " + error.message, "error");
   }
 }
 
-function renderScheduleStandingsSection(container, data, isLive) {
+// Live events: re-read the API every 2 minutes while the page is visible (and
+// on returning to the tab), and redraw only when a new scrape has arrived,
+// keeping the visitor's view, division, gender and team filter.
+var LIVE_REFRESH_MS = 2 * 60 * 1000;
+
+function keepLiveResultsFresh(event, container, dataAsOf, view) {
+  var busy = false;
+  var lastCheck = Date.now();
+
+  async function check() {
+    if (busy || document.hidden) return;
+    busy = true;
+    lastCheck = Date.now();
+    try {
+      var data = await fetchEventData(event, { fresh: true });
+      if (data.dataAsOf && data.dataAsOf !== dataAsOf) {
+        var state = view ? view.state() : null;
+        var scrollY = window.scrollY;
+        dataAsOf = data.dataAsOf;
+        container.innerHTML = "";
+        view = renderScheduleStandingsSection(container, data, true, state);
+        window.scrollTo(0, scrollY);
+      }
+    } catch (e) {
+      // Keep showing the last data; the next check tries again.
+    } finally {
+      busy = false;
+    }
+  }
+
+  setInterval(check, LIVE_REFRESH_MS);
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && Date.now() - lastCheck > 30 * 1000) check();
+  });
+}
+
+function renderScheduleStandingsSection(container, data, isLive, initialState) {
   var esc = pageUtils.esc;
   var divisions = PlaymakerData.divisions(data.teams);
 
@@ -111,7 +148,13 @@ function renderScheduleStandingsSection(container, data, isLive) {
     '<div id="ep-schedule-container" style="display:none;"></div>';
   container.appendChild(section);
 
-  var state = { view: "standings", gender: "all", divisionKey: "" };
+  var state = { view: "standings", gender: "all", divisionKey: "", query: "" };
+  if (initialState) {
+    state.view = initialState.view === "schedule" ? "schedule" : "standings";
+    state.gender = genders.indexOf(initialState.gender) !== -1 ? initialState.gender : "all";
+    state.divisionKey = initialState.divisionKey || "";
+    state.query = initialState.query || "";
+  }
   var divSelect = document.getElementById("ep-division-select");
   var teamFilter = document.getElementById("ep-team-filter");
   var standingsEl = document.getElementById("ep-standings-container");
@@ -178,8 +221,13 @@ function renderScheduleStandingsSection(container, data, isLive) {
   divSelect.addEventListener("change", function () { state.divisionKey = divSelect.value; render(); });
   teamFilter.addEventListener("input", renderSchedule);
 
+  teamFilter.value = state.query;
+
   var genderToggle = document.getElementById("ep-gender-toggle");
   if (genderToggle) {
+    genderToggle.querySelectorAll(".gender-toggle-btn").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-gender") === state.gender);
+    });
     genderToggle.addEventListener("click", function (e) {
       var btn = e.target.closest(".gender-toggle-btn");
       if (!btn) return;
@@ -193,4 +241,10 @@ function renderScheduleStandingsSection(container, data, isLive) {
   fillDivisionSelect();
   if (!divisions.length) state.view = "schedule";
   render();
+
+  return {
+    state: function () {
+      return { view: state.view, gender: state.gender, divisionKey: state.divisionKey, query: teamFilter.value };
+    },
+  };
 }
