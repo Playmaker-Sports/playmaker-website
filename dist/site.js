@@ -129,12 +129,12 @@ const EVENT_PHOTOS = {
 
 const HOME_HERO_PHOTOS = [
   "assets/gallery/champions-girls-playmakers-cup-2026.jpg",
-  "assets/gallery/champions-surf-ventura.jpg",
-  "assets/gallery/champions-boys-playmakers-cup-2026.jpg",
   "assets/gallery/champions-malibu-winter-fest.jpg",
+  "assets/gallery/champions-boys-playmakers-cup-2026.jpg",
+  "assets/gallery/champions-surf-ventura.jpg",
 ];
 
-const HOME_HERO_POSITIONS = ["center 45%", "center 30%", "center 45%", "center 35%"];
+const HOME_HERO_POSITIONS = ["center 45%", "center 35%", "center 45%", "center 30%"];
 
 // Hero photos shown whole instead of cropped to fill the banner (wide screens).
 const HOME_HERO_FIT = [
