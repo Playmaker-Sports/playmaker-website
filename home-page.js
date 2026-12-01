@@ -112,14 +112,30 @@ function setupHomeHeroSlideshow(event) {
   var activeLayer = 0;
   var timer = null;
 
-  layers[0].src = photos[0];
-  layers[0].alt = event.eventName + " tournament photo 1";
-  layers[0].style.objectPosition = HOME_HERO_POSITIONS[0] || "center";
-  if (photos[1]) {
-    layers[1].src = photos[1];
-    layers[1].alt = event.eventName + " tournament photo 2";
-    layers[1].style.objectPosition = HOME_HERO_POSITIONS[1] || "center";
+  // Group photos listed in HOME_HERO_FIT are shown whole (zoomed out) on wide screens,
+  // with a blurred copy of the photo filling the sides.
+  var backdrops = layers.map(function (layer) {
+    var backdrop = document.createElement("img");
+    backdrop.className = "home-hero-backdrop";
+    backdrop.alt = "";
+    backdrop.setAttribute("aria-hidden", "true");
+    layer.parentNode.insertBefore(backdrop, layer.nextSibling);
+    return backdrop;
+  });
+
+  function setLayer(layerIndex, photoIndex) {
+    var layer = layers[layerIndex];
+    layer.src = photos[photoIndex];
+    layer.alt = event.eventName + " tournament photo " + (photoIndex + 1);
+    layer.style.objectPosition = HOME_HERO_POSITIONS[photoIndex] || "center";
+    var fit = HOME_HERO_FIT.indexOf(photos[photoIndex]) !== -1;
+    layer.classList.toggle("is-fit", fit);
+    if (fit) backdrops[layerIndex].src = photos[photoIndex];
+    else backdrops[layerIndex].removeAttribute("src");
   }
+
+  setLayer(0, 0);
+  if (photos[1]) setLayer(1, 1);
 
   function updateDots() {
     if (!pagination) return;
@@ -132,9 +148,7 @@ function setupHomeHeroSlideshow(event) {
   function showPhoto(index) {
     if (index === currentIndex) return;
     var nextLayer = activeLayer === 0 ? 1 : 0;
-    layers[nextLayer].src = photos[index];
-    layers[nextLayer].alt = event.eventName + " tournament photo " + (index + 1);
-    layers[nextLayer].style.objectPosition = HOME_HERO_POSITIONS[index] || "center";
+    setLayer(nextLayer, index);
     layers[nextLayer].classList.add("is-active");
     layers[activeLayer].classList.remove("is-active");
     activeLayer = nextLayer;
