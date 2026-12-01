@@ -49,7 +49,8 @@ function populateHero(event) {
   if (!buttons) return;
   buttons.innerHTML = "";
 
-  if (event.registrationUrl && !event.archived) {
+  // The Playmakers Cup has finished, so its page no longer offers registration.
+  if (event.registrationUrl && !event.archived && event.slug !== "playmakers-cup") {
     var register = document.createElement("a");
     register.className = "btn btn-primary";
     register.href = event.registrationUrl;
@@ -79,7 +80,7 @@ function populateEventNav(event, slug) {
 
   var links = [
     {
-      label: "Schedule & Standings",
+      label: "Results",
       href: "results.html?slug=" + slug,
       disabled: !event.archived && event.scheduleDisabled
     },

@@ -128,12 +128,14 @@ const EVENT_PHOTOS = {
 };
 
 const HOME_HERO_PHOTOS = [
+  "assets/gallery/champions-girls-playmakers-cup-2026.jpg",
+  "assets/gallery/champions-boys-playmakers-cup-2026.jpg",
   "assets/gallery/champions-surf-ventura.jpg",
   "assets/gallery/champions-legends-fc.jpg",
   "assets/gallery/champions-malibu-winter-fest.jpg",
 ];
 
-const HOME_HERO_POSITIONS = ["center 30%", "center 30%", "center 35%"];
+const HOME_HERO_POSITIONS = ["center 45%", "center 45%", "center 30%", "center 30%", "center 35%"];
 
 const HOME_EVENT_CARD_PHOTOS = {
   "playmakers-cup": "assets/news/first-playmakers-cup-recap.webp",

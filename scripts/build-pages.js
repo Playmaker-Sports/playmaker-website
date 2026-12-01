@@ -214,9 +214,9 @@ function renderContactCards() {
 function renderHomeScheduleLink() {
   const url = home.fieldMapSection && home.fieldMapSection.scheduleUrl;
   if (!url) {
-    return '<span class="btn btn-primary is-inactive" aria-disabled="true">Click here to view schedule</span>';
+    return '<span class="btn btn-primary is-inactive" aria-disabled="true">Click here to view results</span>';
   }
-  return `<a class="btn btn-primary" href="${escapeHtml(url)}" target="_blank" rel="noopener">Click here to view schedule</a>`;
+  return `<a class="btn btn-primary" href="${escapeHtml(url)}" target="_blank" rel="noopener">Click here to view results</a>`;
 }
 
 function renderPartnerLogos() {
