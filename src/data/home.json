@@ -3,8 +3,8 @@
   "positioning": {
     "text": "Competitive youth soccer, thoughtful event operations, and a Southern California atmosphere that gives every team something worth playing for."
   },
-  "fieldMapSection": {
-    "scheduleUrl": "https://system.gotsport.com/org_event/events/51480"
+  "resultsSection": {
+    "resultsUrl": "https://system.gotsport.com/org_event/events/51480"
   },
   "eventsSection": {
     "title": "Playmaker Sports Events",

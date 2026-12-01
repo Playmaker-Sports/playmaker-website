@@ -43,7 +43,7 @@ const partners = JSON.parse(read(path.join(dataDir, "partners.json")));
 // always synced from playmaker-static at build time — never edited here.
 const staticRepoDir = path.resolve(rootDir, "..", "playmaker-static");
 
-const syncedFromStaticRepo = ["event_config.json", "rules_template.json", "archived", "banners", "field-maps"];
+const syncedFromStaticRepo = ["event_config.json", "rules_template.json", "archived", "banners"];
 // Shared data contract (normalizer, standings, rules rendering). Never edit the copy in dist/.
 const contractScript = path.join("contract", "playmaker-data.js");
 
@@ -211,8 +211,8 @@ function renderContactCards() {
     .join("\n\n");
 }
 
-function renderHomeScheduleLink() {
-  const url = home.fieldMapSection && home.fieldMapSection.scheduleUrl;
+function renderHomeResultsLink() {
+  const url = home.resultsSection && home.resultsSection.resultsUrl;
   if (!url) {
     return '<span class="btn btn-primary is-inactive" aria-disabled="true">Click here to view results</span>';
   }
@@ -305,7 +305,7 @@ for (const page of pages) {
     contact,
     eventPage: eventMarketing[page.id] || {},
     contact_info_cards: renderContactCards(),
-    home_schedule_link: renderHomeScheduleLink(),
+    home_results_link: renderHomeResultsLink(),
     partner_logos: renderPartnerLogos()
   });
 
