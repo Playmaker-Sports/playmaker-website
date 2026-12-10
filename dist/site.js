@@ -44,6 +44,14 @@ function getEventBySlug(config, slug) {
   return PlaymakerData.eventForSeries(config, slug);
 }
 
+// True from the day after the event's last day: results instead of registration.
+function eventHasEnded(event) {
+  if (!event.endDate) return false;
+  const now = new Date();
+  const today = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+  return event.endDate < today;
+}
+
 // Ops selects the featured/current event explicitly; dates must not override it.
 function getUpcomingEvent(config) {
   if (Object.prototype.hasOwnProperty.call(config, "defaultEventId")) {
@@ -141,6 +149,11 @@ const HOME_HERO_FIT = [
   "assets/gallery/champions-girls-playmakers-cup-2026.jpg",
   "assets/gallery/champions-boys-playmakers-cup-2026.jpg",
 ];
+
+// Homepage photo once a series' current event has finished ("<event> Results").
+const HOME_RESULTS_PHOTOS = {
+  "playmakers-cup": "assets/gallery/playmakers-cup-2026-results.jpg",
+};
 
 const HOME_EVENT_CARD_PHOTOS = {
   "playmakers-cup": "assets/news/first-playmakers-cup-recap.webp",

@@ -3,6 +3,7 @@ document.addEventListener("DOMContentLoaded", async function () {
   try {
     var config = await fetchConfig();
     renderHomeHero(config);
+    renderHomeUpcoming(config);
     renderHomeEventsGrid(config);
     enableHomeMotion();
   } catch (error) {
@@ -40,6 +41,67 @@ function renderHomeHero(config) {
   if (!event) return;
 
   setupHomeHeroSlideshow(event);
+}
+
+/* The section under the hero always follows the current event in event_config.json:
+   dates and registration, then its field map and schedule once released, then its results. */
+function renderHomeUpcoming(config) {
+  var section = document.getElementById("upcoming-event");
+  var event = getUpcomingEvent(config);
+  if (!section) return;
+  if (!event) {
+    section.hidden = true;
+    return;
+  }
+
+  var esc = pageUtils.esc;
+  var slug = eventSlug(event);
+  var name = event.eventName.replace(/ \d{4}$/, "");
+  var ended = eventHasEnded(event);
+  var mapReady = !ended && Boolean(event.fieldMapPath) && !event.fieldMapDisabled;
+  var scheduleReady = Boolean(event.gotsportUrl) && !event.scheduleDisabled;
+  var photo = (ended && HOME_RESULTS_PHOTOS[slug]) || HOME_EVENT_CARD_PHOTOS[slug] || (EVENT_PHOTOS[slug] || [])[0] || "";
+  var media = document.getElementById("upcoming-media");
+  var kicker = document.getElementById("upcoming-kicker");
+  var meta = document.getElementById("upcoming-meta");
+  var title = name;
+  var summary = (event.ageRange ? event.ageRange + ". " : "") + "A competitive tournament weekend designed for players, clubs, and families.";
+  var actions = [];
+
+  if (mapReady) {
+    var mapUrl = esc(staticUrl(event.fieldMapPath));
+    section.classList.add("home-fieldmap");
+    media.innerHTML =
+      '<a class="home-fieldmap-link" href="' + mapUrl + '" target="_blank" rel="noopener" aria-label="Open the full-size ' + esc(event.eventName) + ' field map">' +
+        '<img class="home-fieldmap-img" src="' + mapUrl + '" alt="' + esc(event.eventName) + ' field map" decoding="async" />' +
+      '</a>';
+    title = scheduleReady ? "Field Map & Schedule" : "Field Map";
+    summary = "Find your field, check-in, restrooms, and parking before game day. Select the map to view it full size.";
+  } else {
+    media.classList.add("home-results-photo");
+    section.classList.add("home-results");
+    media.innerHTML = photo ? '<img class="home-results-img" src="' + esc(photo) + '" alt="' + esc(event.eventName) + '" decoding="async" />' : "";
+  }
+  if (ended) {
+    title = event.eventName + " Results";
+    summary = "Final results, standings, and champions from " + event.eventName + ".";
+  } else {
+    kicker.textContent = mapReady ? event.eventName : "Next tournament";
+    kicker.hidden = false;
+    meta.innerHTML = '<span>' + esc(event.dateText || "Dates coming soon") + '</span><span>' + esc(getFullAddress(event)) + '</span>';
+    meta.hidden = false;
+  }
+
+  if (scheduleReady) {
+    actions.push('<a class="btn btn-primary" href="' + esc(event.gotsportUrl) + '" target="_blank" rel="noopener">Click here to view ' + (ended ? "results" : "schedule") + '</a>');
+  } else if (event.registrationUrl && !ended) {
+    actions.push('<a class="btn btn-primary" href="' + esc(event.registrationUrl) + '" target="_blank" rel="noopener">Register Now</a>');
+  }
+  if (slug && !ended) actions.push('<a class="text-link" href="' + esc(eventPageUrl(slug)) + '">Tournament details <span aria-hidden="true">&rarr;</span></a>');
+
+  document.getElementById("upcoming-title").textContent = title;
+  document.getElementById("upcoming-summary").textContent = summary;
+  document.getElementById("upcoming-actions").innerHTML = actions.join("");
 }
 
 function renderHomeEventsGrid(config) {

@@ -211,14 +211,6 @@ function renderContactCards() {
     .join("\n\n");
 }
 
-function renderHomeResultsLink() {
-  const url = home.resultsSection && home.resultsSection.resultsUrl;
-  if (!url) {
-    return '<span class="btn btn-primary is-inactive" aria-disabled="true">Click here to view results</span>';
-  }
-  return `<a class="btn btn-primary" href="${escapeHtml(url)}" target="_blank" rel="noopener">Click here to view results</a>`;
-}
-
 function renderPartnerLogos() {
   return partners
     .map((partner) => {
@@ -305,7 +297,6 @@ for (const page of pages) {
     contact,
     eventPage: eventMarketing[page.id] || {},
     contact_info_cards: renderContactCards(),
-    home_results_link: renderHomeResultsLink(),
     partner_logos: renderPartnerLogos()
   });
 

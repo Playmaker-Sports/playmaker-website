@@ -188,7 +188,7 @@
       "logoPath": "/logos/playmakers-cup.jpg",
       "fieldMapPath": "/field-maps/playmakers-cup-2026.jpg",
       "archived": false,
-      "scraperEnabled": false,
+      "scraperEnabled": true,
       "scrapeStartDate": "2026-11-28",
       "scrapeEndDate": "2026-11-29",
       "scrapeWindowStart": "08:45",
@@ -206,12 +206,12 @@
       "rulesUrl": null,
       "photoGalleryFolderId": "1M9bHIzbHnPEWKGlyVMM5bN4Rm2JEekNT",
       "photoUploadFolderId": "1987s-q36VFCUfH_JiaRHt2QnSDcxp_0l",
-      "resultsButtonText": "Schedule (Coming Soon)",
+      "resultsButtonText": "Schedule & Results",
       "resultsEventId": null,
-      "scheduleDisabled": true,
-      "fieldMapDisabled": true,
-      "photoGalleryDisabled": true,
-      "photoGalleryButtonText": "Photo Gallery (Coming Soon)",
+      "scheduleDisabled": false,
+      "fieldMapDisabled": false,
+      "photoGalleryDisabled": false,
+      "photoGalleryButtonText": "Photo Gallery",
       "previousEvents": [
         {
           "eventId": "47962",
@@ -234,7 +234,10 @@
           "Team drop after October 30, 2026 – No Refund"
         ],
         "cancellationPolicy": "In the unfortunate occurrence of inclement weather or unforeseen circumstances beyond the tournament's control, resulting in a complete cancellation with no games played, Playmaker Sports will provide a 50% refund, OR entry to any Playmaker Sports Event in the next 12 months. Please note that Gotsport fees and credit card processing fees are non-refundable."
-      }
+      },
+      "gotsportOrgId": "79562f500",
+      "gotsportScheduleId": "99876",
+      "gotsportMatchListUrl": "https://system.gotsport.com/org/79562f500/schedules/99876/matches"
     },
     "47962": {
       "eventName": "Playmakers Cup 2025",

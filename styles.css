@@ -3180,11 +3180,28 @@ body {
   line-height: 1.65;
 }
 
+.home-upcoming-meta {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 24px;
+  color: #071629;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.home-upcoming-meta[hidden] {
+  display: none;
+}
+
 .home-results .home-positioning-detail {
   align-self: center;
 }
 
 .home-results-photo {
+  align-self: center;
   border-radius: 20px;
   overflow: hidden;
   box-shadow: 0 18px 44px rgba(7, 22, 41, 0.14);
