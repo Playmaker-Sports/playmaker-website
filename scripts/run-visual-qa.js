@@ -202,13 +202,11 @@ async function run() {
   await expectCountAtLeast(page, "#ep-standings-container .standings-table tbody tr", 3, "Results page should render standings rows");
   const winterDivisions = await eachDivision(page, async () => {});
   if (winterDivisions.length < 10 || new Set(winterDivisions).size !== winterDivisions.length) {
-    fail(`Division menu should reach every division once (got ${winterDivisions.join(", ")})`);
+    fail(`Division buttons should reach every division once (got ${winterDivisions.join(", ")})`);
   }
-  await page.click("#ep-view-schedule");
-  await expectCountAtLeast(page, "#ep-schedule-container .match-card", 3, "Schedule view should render match cards");
+  await expectCountAtLeast(page, "#ep-schedule-container .match-card", 3, "A division's games should show under its standings");
 
   await expectCountAtLeast(page, "#ep-schedule-container .match-day-title", 1, "Schedule should group games by day");
-  await page.click("#ep-view-standings");
   await expectCountAtLeast(page, "#ep-standings-container .club-badge", 3, "Standings should show club badges");
 
   // Fields view: every game with a location appears under exactly one field.
@@ -224,14 +222,15 @@ async function run() {
     fetch("archived/summer-championship-2026.json").then((r) => r.json()).then((d) => d.matches.filter((m) => m.location).length));
   if (!locatedGames || fieldGames !== locatedGames) fail(`Fields view should show every game once (expected ${locatedGames}, got ${fieldGames})`);
 
+  await page.goto(`${baseUrl}/results.html?view=fields`, { waitUntil: "networkidle" });
+  if (((await page.locator("h1:visible").first().textContent()) || "").includes("Loading")) fail("A results link with no event should open the current event");
   await page.goto(`${baseUrl}/results.html?event=51438`, { waitUntil: "networkidle" });
   await expectNoErrorState(page, "#data-container", "Summer Championship 2026 results should load");
-  await page.click("#ep-view-schedule");
   const scheduleText = await page.locator("#ep-schedule-container").textContent().catch(() => "");
   if (!/Aug 0[12], 2026/.test(scheduleText || "")) fail("Schedule should show match dates for the logged-in data shape");
   let sawPks = false;
   await eachDivision(page, async () => {
-    sawPks = sawPks || ((await page.locator("#ep-schedule-container").textContent()) || "").includes("PKs");
+    sawPks = sawPks || ((await page.locator("#ep-division-view").textContent()) || "").includes("PKs");
   });
   await page.evaluate(() => {
     const game = (stage, homeScore, awayScore, pks) => ({
@@ -244,8 +243,8 @@ async function run() {
     document.body.appendChild(box);
   });
   await expectCount(page, "#qa-finals .match-final", 2, "Only title games should get the Final card");
-  const champions = await page.locator("#qa-finals .match-champion").allTextContents();
-  if (champions.join() !== "Champion Away FC") fail(`Final card should name the penalty-kick winner and nobody before it is played (got ${JSON.stringify(champions)})`);
+  const champions = await page.locator("#qa-finals .match-final .match-won .match-team-name").allTextContents();
+  if (champions.join() !== "Away FC Champion") fail(`Final card should name the penalty-kick winner and nobody before it is played (got ${JSON.stringify(champions)})`);
   if (!sawPks) fail("Schedule should show penalty-kick results (Summer Championship 2026 final went to PKs)");
 
   await withEventSettings(page, "playmakers-cup", { archived: false, scheduleDisabled: true }, async () => {
@@ -317,21 +316,24 @@ async function withEventSettings(page, slug, settings, check) {
   }
 }
 
-// Open the division menu and pick every choice, for each gender; returns the titles shown.
+// Tap through every gender, age and bracket button; returns the division titles shown.
 async function eachDivision(page, visit) {
   const titles = [];
-  const genders = page.locator("#ep-division-picker [data-gender]");
-  for (let g = 0; g < Math.max(1, await genders.count()); g++) {
-    if (await genders.count()) await genders.nth(g).click();
-    const choices = page.locator("#ep-division-menu [data-division]");
-    for (let i = 0; i < (await choices.count()); i++) {
-      await page.click("#ep-division-menu summary");
-      await choices.nth(i).click();
-      if (await page.locator("#ep-division-menu .picker-menu").isVisible()) fail("Division menu should close after a choice");
+  const walk = async (level) => {
+    if (level === 3) {
       titles.push(await page.locator(".field-title:visible").first().textContent());
       await visit();
+      return;
     }
-  }
+    const buttons = page.locator(`#ep-division-picker [data-level="${level}"]`);
+    const count = await buttons.count();
+    if (!count) fail(`Division button row ${level + 1} should show even with one choice`);
+    for (let i = 0; i < count; i++) {
+      await buttons.nth(i).click();
+      await walk(level + 1);
+    }
+  };
+  await walk(0);
   return titles;
 }
 

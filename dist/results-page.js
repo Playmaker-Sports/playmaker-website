@@ -3,15 +3,20 @@ document.addEventListener("DOMContentLoaded", async function () {
   var eventId = getParam("event");
   var container = document.getElementById("data-container");
 
-  if (!slug && !eventId) {
-    document.getElementById("results-title").textContent = "No event specified";
-    container.innerHTML = pageUtils.renderStateMessage("Please select an event from one of the event pages.");
-    return;
-  }
-
   try {
     var config = await fetchConfig();
     var event;
+
+    // No event in the link (the app's Schedule by Field button): open the current one.
+    if (!slug && !eventId) {
+      var current = getUpcomingEvent(config);
+      if (!current) {
+        document.getElementById("results-title-plain").textContent = "Schedule & Standings";
+        container.innerHTML = pageUtils.renderStateMessage("Please select an event from one of the event pages.");
+        return;
+      }
+      slug = eventSlug(current);
+    }
 
     if (slug) {
       event = getEventBySlug(config, slug);
@@ -78,7 +83,7 @@ async function loadResultsData(event) {
 
 // Live events: re-read the API every 2 minutes while the page is visible (and
 // on returning to the tab), and redraw only when a new scrape has arrived,
-// keeping the visitor's view, division, team filter, field and day.
+// keeping the visitor's view, division, field and day.
 var LIVE_REFRESH_MS = 2 * 60 * 1000;
 
 function keepLiveResultsFresh(event, container, dataAsOf, view) {
@@ -150,22 +155,19 @@ function renderScheduleStandingsSection(container, data, isLive, initialState) {
       '<div><span class="data-section-title">Schedule &amp; Standings</span>' +
         (updated ? '<p class="page-lead" id="ep-updated">Updated ' + esc(updated) + "</p>" : "") + "</div>" +
       '<div class="view-toggle">' +
-        '<button type="button" class="btn btn-primary btn-sm" id="ep-view-standings">Standings</button>' +
-        '<button type="button" class="btn btn-ghost btn-sm" id="ep-view-schedule">Schedule</button>' +
+        (fields.length ? '<button type="button" class="btn btn-primary btn-sm" id="ep-view-divisions">Divisions</button>' : "") +
         (fields.length ? '<button type="button" class="btn btn-ghost btn-sm" id="ep-view-fields">Fields</button>' : "") +
       "</div>" +
     "</div>" +
     '<div class="field-filters" id="ep-division-filters">' +
       '<div id="ep-division-picker" class="division-picker"></div>' +
-      '<div class="filter-bar" id="ep-team-filter-row"><input type="text" id="ep-team-filter" placeholder="Filter by team name..." aria-label="Filter by team name" /></div>' +
     "</div>" +
     '<div class="field-filters" id="ep-field-filters" style="display:none;">' +
       (days.length > 1 ? '<div class="gender-toggle" id="ep-day-toggle">' + toggleButton("data-day", "", "All days") +
         days.map(function (d) { return toggleButton("data-day", d.key, d.weekday.slice(0, 3) + ", " + d.date.replace(/, \d{4}$/, "")); }).join("") + "</div>" : "") +
       '<div id="ep-field-picker"></div>' +
     "</div>" +
-    '<div id="ep-standings-container"></div>' +
-    '<div id="ep-schedule-container" style="display:none;"></div>' +
+    '<div id="ep-division-view"><div id="ep-standings-container"></div><div id="ep-schedule-container"></div></div>' +
     '<div id="ep-fields-container" style="display:none;"></div>';
   container.appendChild(section);
 
@@ -174,23 +176,20 @@ function renderScheduleStandingsSection(container, data, isLive, initialState) {
   function knownDay(key) { return days.length > 1 && days.some(function (d) { return d.key === key; }) ? key : ""; }
 
   // On a game day the fields view opens on today's games.
-  var state = { view: "standings", divisionKey: "", query: "", fieldKey: fields.length ? fields[0].key : "", day: knownDay(today) };
+  var state = { view: "divisions", divisionKey: "", fieldKey: fields.length ? fields[0].key : "", day: knownDay(today) };
   if (initialState) {
-    if (initialState.view === "schedule" || (initialState.view === "fields" && fields.length)) state.view = initialState.view;
+    if (initialState.view === "fields" && fields.length) state.view = "fields";
     if (fields.some(function (f) { return f.key === initialState.fieldKey; })) state.fieldKey = initialState.fieldKey;
     if (initialState.day !== undefined) state.day = knownDay(initialState.day);
     state.divisionKey = initialState.divisionKey || "";
-    state.query = initialState.query || "";
   }
   var divisionPicker = document.getElementById("ep-division-picker");
   var fieldPicker = document.getElementById("ep-field-picker");
-  var teamFilter = document.getElementById("ep-team-filter");
+  var divisionEl = document.getElementById("ep-division-view");
   var standingsEl = document.getElementById("ep-standings-container");
   var scheduleEl = document.getElementById("ep-schedule-container");
   var fieldsEl = document.getElementById("ep-fields-container");
   var fieldFilters = document.getElementById("ep-field-filters");
-
-  var genders = Array.from(new Set(divisions.map(function (d) { return d.gender; })));
 
   // A button showing the current choice; tapping it opens a menu of every other choice.
   function menu(id, label, body) {
@@ -201,31 +200,33 @@ function renderScheduleStandingsSection(container, data, isLive, initialState) {
     return '<button type="button" class="picker-choice' + (active ? " active" : "") + '" ' + attribute + '="' + esc(value) + '" aria-pressed="' + active + '">' + esc(label) + "</button>";
   }
 
+  // Pick a division with three rows of buttons: gender, age, bracket. Every row
+  // always shows, even with one choice, so visitors can see which bracket it is.
+  var LEVELS = ["gender", "age", "bracket"];
+
   function renderDivisionPicker() {
     var current = currentDivision();
-    if (!current) {
-      divisionPicker.innerHTML = "";
-      return;
-    }
-    var sameGender = divisions.filter(function (d) { return d.gender === current.gender; });
-    var ages = Array.from(new Set(sameGender.map(function (d) { return d.age; })));
-    divisionPicker.innerHTML =
-      (genders.length > 1 ? '<div class="gender-toggle">' + genders.map(function (g) {
-        return '<button type="button" class="gender-toggle-btn' + (g === current.gender ? " active" : "") + '" data-gender="' + esc(g) + '" aria-pressed="' + (g === current.gender) + '">' + esc(g || "Other") + "</button>";
-      }).join("") + "</div>" : "") +
-      menu("ep-division-menu", [current.age, current.bracket].filter(Boolean).join(" ") || current.label, ages.map(function (age) {
-        return '<div class="picker-row"><span class="picker-label">' + esc(age || "Other") + '</span><div class="picker-choices">' +
-          sameGender.filter(function (d) { return d.age === age; }).map(function (d) {
-            return choice("data-division", d.key, d.bracket || "All teams", d === current);
-          }).join("") + "</div></div>";
-      }).join(""));
+    divisionPicker.innerHTML = !current ? "" : LEVELS.map(function (name, level) {
+      var matching = divisions.filter(function (d) {
+        return LEVELS.slice(0, level).every(function (above) { return d[above] === current[above]; });
+      });
+      var options = Array.from(new Set(matching.map(function (d) { return d[name]; })));
+      if (options.length === 1 && !options[0]) return "";
+      return '<div class="gender-toggle division-level" role="group" aria-label="' + name + '">' +
+        options.map(function (value) {
+          return '<button type="button" class="gender-toggle-btn' + (value === current[name] ? " active" : "") + '" data-level="' + level +
+            '" data-value="' + esc(value) + '" aria-pressed="' + (value === current[name]) + '">' + esc(value || "Other") + "</button>";
+        }).join("") + "</div>";
+    }).join("");
   }
 
-  // Keep the visitor's age and bracket when the other gender has them too.
-  function chooseGender(gender) {
+  // Keep the visitor's age and bracket when the new gender or age has them too.
+  function chooseDivision(level, value) {
     var current = currentDivision();
-    var options = divisions.filter(function (d) { return d.gender === gender; });
-    ["age", "bracket"].forEach(function (name) {
+    var options = divisions.filter(function (d) {
+      return d[LEVELS[level]] === value && LEVELS.slice(0, level).every(function (name) { return d[name] === current[name]; });
+    });
+    LEVELS.slice(level + 1).forEach(function (name) {
       var same = options.filter(function (d) { return d[name] === current[name]; });
       if (same.length) options = same;
     });
@@ -236,31 +237,21 @@ function renderScheduleStandingsSection(container, data, isLive, initialState) {
     return divisions.find(function (d) { return d.key === state.divisionKey; });
   }
 
-  function renderStandings() {
-    var division = currentDivision();
-    if (!division) {
-      standingsEl.innerHTML = pageUtils.renderStateMessage("No standings available.");
-      return;
-    }
-    var multiple = division.tables.length > 1;
-    standingsEl.innerHTML = '<h2 class="field-title">' + esc(division.label) + "</h2>" + division.tables.map(function (table) {
-      return (multiple ? '<h3 class="standings-group-title">' + esc(table.group || "Standings") + "</h3>" : "") +
-        teamDirectory.renderStandingsTable(table.teams);
-    }).join("");
-  }
-
-  function renderSchedule() {
+  // One division on one page: its played final, its standings, then its games.
+  function renderDivision() {
     var division = currentDivision();
     var matches = division ? PlaymakerData.divisionMatches(division, data.teams, data.matches) : data.matches.slice();
-    var query = teamFilter.value.trim().toLowerCase();
-    if (query) {
-      matches = matches.filter(function (m) {
-        return m.homeTeam.toLowerCase().indexOf(query) !== -1 || m.awayTeam.toLowerCase().indexOf(query) !== -1;
-      });
-    }
-    scheduleEl.innerHTML = (division ? '<h2 class="field-title">' + esc(division.label) + "</h2>" : "") + (matches.length
-      ? teamDirectory.renderMatchDays(matches, { teams: data.teams, hideVenue: venues.length < 2 })
-      : pageUtils.renderStateMessage("No matches match the current filters."));
+    var options = { teams: data.teams, hideVenue: venues.length < 2 };
+    var finals = division ? matches.filter(function (m) { return teamDirectory.isFinal(m) && !PlaymakerData.isUpcoming(m); }) : [];
+    var games = matches.filter(function (m) { return finals.indexOf(m) === -1; });
+
+    standingsEl.innerHTML = !division ? "" : '<h2 class="field-title">' + esc(division.label) + "</h2>" +
+      (finals.length ? '<div class="matches-list division-final">' + teamDirectory.renderMatchCards(finals, options) + "</div>" : "") +
+      division.tables.map(function (table) {
+        return '<h3 class="division-heading">' + esc(table.group && division.tables.length > 1 ? table.group + " standings" : "Standings") + "</h3>" +
+          teamDirectory.renderStandingsTable(table.teams);
+      }).join("");
+    scheduleEl.innerHTML = games.length ? '<h3 class="division-heading">Games</h3>' + teamDirectory.renderMatchDays(games, options) : "";
   }
 
   function renderFields() {
@@ -278,7 +269,7 @@ function renderScheduleStandingsSection(container, data, isLive, initialState) {
       : pageUtils.renderStateMessage("No games on this field that day."));
   }
 
-  var views = { standings: [standingsEl, renderStandings], schedule: [scheduleEl, renderSchedule], fields: [fieldsEl, renderFields] };
+  var views = { divisions: [divisionEl, renderDivision], fields: [fieldsEl, renderFields] };
 
   function render() {
     Object.keys(views).forEach(function (name) {
@@ -292,7 +283,6 @@ function renderScheduleStandingsSection(container, data, isLive, initialState) {
     });
     document.getElementById("ep-division-filters").style.display = state.view === "fields" ? "none" : "";
     fieldFilters.style.display = state.view === "fields" ? "" : "none";
-    document.getElementById("ep-team-filter-row").style.display = state.view === "schedule" ? "" : "none";
     renderDivisionPicker();
     views[state.view][1]();
   }
@@ -312,24 +302,18 @@ function renderScheduleStandingsSection(container, data, isLive, initialState) {
   divisionPicker.addEventListener("click", function (e) {
     var btn = e.target.closest("button");
     if (!btn) return;
-    var byGender = btn.hasAttribute("data-gender");
-    if (byGender) chooseGender(btn.getAttribute("data-gender"));
-    else state.divisionKey = btn.getAttribute("data-division");
+    var level = btn.getAttribute("data-level");
+    chooseDivision(Number(level), btn.getAttribute("data-value"));
     render();
-    // The buttons were redrawn; keep keyboard focus where it was.
-    divisionPicker.querySelector(byGender ? ".gender-toggle .active" : "summary").focus({ preventScroll: true });
+    // The buttons were redrawn; keep keyboard focus on the chosen one.
+    divisionPicker.querySelector('[data-level="' + level + '"].active').focus({ preventScroll: true });
   });
-  teamFilter.addEventListener("input", renderSchedule);
-
-  teamFilter.value = state.query;
-
   if (!currentDivision() && divisions.length) state.divisionKey = divisions[0].key;
-  if (!divisions.length && state.view === "standings") state.view = "schedule";
   render();
 
   return {
     state: function () {
-      return { view: state.view, divisionKey: state.divisionKey, query: teamFilter.value, fieldKey: state.fieldKey, day: state.day };
+      return { view: state.view, divisionKey: state.divisionKey, fieldKey: state.fieldKey, day: state.day };
     },
   };
 }

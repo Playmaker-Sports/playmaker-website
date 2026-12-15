@@ -107,11 +107,11 @@
     return match.type === "Playoffs" && /^(championship )?finals?$/i.test(String(match.stage || "").trim());
   }
 
-  function matchSide(match, side, won, lost) {
+  function matchSide(match, side, won, lost, champion) {
     var name = match[side + "Team"] || "TBD";
     return '<div class="match-team match-team-' + side + (won ? " match-won" : lost ? " match-lost" : "") + '">' +
       clubBadge(match[side + "LogoUrl"], match[side + "Club"] || name) +
-      '<div class="match-team-name">' + esc(name) + "</div>" +
+      '<div class="match-team-name">' + esc(name) + (champion ? ' <span class="match-champion">Champion</span>' : "") + "</div>" +
     "</div>";
   }
 
@@ -136,28 +136,26 @@
       var when = options.hideDate ? match.startTime || "Time TBD" : formatMatchWhen(match);
       var where = options.hideField ? "" : [options.hideVenue ? "" : place.venue, place.field].filter(Boolean).join(" • ");
       var final = isFinal(match);
-      var champion = final && margin ? (margin > 0 ? match.homeTeam : match.awayTeam) : "";
       var tags = [
-        options.showDivision && !final ? division : "",
+        options.showDivision ? division : "",
         match.type === "Playoffs" && !final ? match.stage || "Playoffs" : "",
         // "Scheduled" is GotSport's default and adds nothing; Forfeit, Postponed etc. do.
         match.status && match.status !== "Scheduled" ? match.status : ""
       ].filter(Boolean);
 
       return '<div class="match-card' + (final ? " match-final" : "") + '">' +
-        (final ? '<div class="match-final-title">' + esc([division, "Final"].filter(Boolean).join(" ")) + "</div>" : "") +
         '<div class="match-head">' +
           '<span class="match-when">' + esc(when) + "</span>" +
+          (final ? '<span class="match-tag match-tag-final">Final</span>' : "") +
           tags.map(function (tag) { return '<span class="match-tag">' + esc(tag) + "</span>"; }).join("") +
           '<span class="match-where">' + esc(where || (match.matchNum ? "Game " + match.matchNum : "")) + "</span>" +
         "</div>" +
-        matchSide(match, "home", margin > 0, margin < 0) +
+        matchSide(match, "home", margin > 0, margin < 0, final && margin > 0) +
         '<div class="match-center">' +
           '<div class="match-score' + (played ? " score-final" : "") + '">' + (played ? match.homeScore + "<i>–</i>" + match.awayScore : "vs") + "</div>" +
           (pks ? '<div class="match-time">PKs ' + match.homePK + "–" + match.awayPK + "</div>" : "") +
         "</div>" +
-        matchSide(match, "away", margin < 0, margin > 0) +
-        (champion ? '<div class="match-champion"><span>Champion</span> ' + esc(champion) + "</div>" : "") +
+        matchSide(match, "away", margin < 0, margin > 0, final && margin < 0) +
       "</div>";
     }).join("");
   }
@@ -180,6 +178,7 @@
   }
 
   window.teamDirectory = {
+    isFinal: isFinal,
     renderMatchCards: renderMatchCards,
     renderMatchDays: renderMatchDays,
     renderStandingsTable: renderStandingsTable,
