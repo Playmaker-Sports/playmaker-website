@@ -74,7 +74,7 @@ async function loadResultsData(event) {
     var data = await fetchEventData(event);
     container.innerHTML = "";
     // results.html?slug=...&view=fields opens the fields view (a link to send referees).
-    var view = renderScheduleStandingsSection(container, data, !event.archived, { view: getParam("view") });
+    var view = renderScheduleStandingsSection(container, data, { view: getParam("view") });
     if (!event.archived) keepLiveResultsFresh(event, container, data.dataAsOf, view);
   } catch (error) {
     container.innerHTML = pageUtils.renderStateMessage("Could not load event data: " + error.message, "error");
@@ -101,7 +101,7 @@ function keepLiveResultsFresh(event, container, dataAsOf, view) {
         var scrollY = window.scrollY;
         dataAsOf = data.dataAsOf;
         container.innerHTML = "";
-        view = renderScheduleStandingsSection(container, data, true, state);
+        view = renderScheduleStandingsSection(container, data, state);
         window.scrollTo(0, scrollY);
       }
     } catch (e) {
@@ -129,7 +129,7 @@ document.addEventListener("keydown", function (e) {
   open.querySelector("summary").focus();
 });
 
-function renderScheduleStandingsSection(container, data, isLive, initialState) {
+function renderScheduleStandingsSection(container, data, initialState) {
   var esc = pageUtils.esc;
   var divisions = PlaymakerData.divisions(data.teams);
 
@@ -137,8 +137,6 @@ function renderScheduleStandingsSection(container, data, isLive, initialState) {
     container.innerHTML = pageUtils.renderStateMessage("Results are not available for this event yet.");
     return;
   }
-
-  var updated = isLive && data.dataAsOf ? PlaymakerData.formatUpdated(data.dataAsOf) : "";
 
   var fields = PlaymakerData.fieldSchedules(data.matches);
   var days = PlaymakerData.matchDays(data.matches).filter(function (day) { return day.key; });
@@ -152,8 +150,7 @@ function renderScheduleStandingsSection(container, data, isLive, initialState) {
   section.className = "data-section";
   section.innerHTML =
     '<div class="data-section-header">' +
-      '<div><span class="data-section-title">Schedule &amp; Standings</span>' +
-        (updated ? '<p class="page-lead" id="ep-updated">Updated ' + esc(updated) + "</p>" : "") + "</div>" +
+      '<span class="data-section-title">Schedule &amp; Standings</span>' +
       '<div class="view-toggle">' +
         (fields.length ? '<button type="button" class="btn btn-primary btn-sm" id="ep-view-divisions">Divisions</button>' : "") +
         (fields.length ? '<button type="button" class="btn btn-ghost btn-sm" id="ep-view-fields">Fields</button>' : "") +

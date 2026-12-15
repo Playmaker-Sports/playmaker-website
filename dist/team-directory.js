@@ -16,7 +16,7 @@
     return src ? '<img src="' + src + '" alt=""' + (lazy ? ' loading="lazy"' : "") + " />" : "";
   }
 
-  // Round club badge. Shows the club's first letter when there is no logo or it fails to load.
+  // Club badge. Shows the club's first letter when there is no logo or it fails to load.
   function clubBadge(url, name) {
     // GotSport keeps a small copy of every logo next to the full-size one.
     var src = safeUrl(String(url || "").replace(/(\/\/system\.gotsport\.com\/.*)\/full\//, "$1/icon/"));

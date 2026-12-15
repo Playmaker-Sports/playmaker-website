@@ -1971,7 +1971,7 @@ body {
 .team-logo {
   width: 40px;
   height: 40px;
-  border-radius: 50%;
+  border-radius: 22%;
   overflow: hidden;
   background: #020617;
   flex-shrink: 0;
@@ -2083,7 +2083,7 @@ body {
   height: 34px;
   flex-shrink: 0;
   overflow: hidden;
-  border-radius: 50%;
+  border-radius: 22%;
   background: #fff;
   color: #11141c;
   font-size: 14px;
@@ -2187,7 +2187,7 @@ body {
 .club-logo {
   width: 56px;
   height: 56px;
-  border-radius: 50%;
+  border-radius: 22%;
   overflow: hidden;
   background: #020617;
   flex-shrink: 0;
@@ -2301,7 +2301,7 @@ body {
 .team-detail-logo {
   width: 90px;
   height: 90px;
-  border-radius: 50%;
+  border-radius: 22%;
   overflow: hidden;
   background: #020617;
   flex-shrink: 0;
