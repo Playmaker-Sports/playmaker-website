@@ -2,6 +2,8 @@ name: Build and QA
 
 # Builds dist/ from src/ plus the sibling playmaker-static repo (event config,
 # archives and the shared contract script), then runs the Playwright QA.
+# playmaker-static is private: without a STATIC_REPO_TOKEN secret the rebuild is
+# skipped and the committed dist/ (exactly what goes live) is tested instead.
 on:
   push:
   pull_request:
@@ -15,10 +17,10 @@ jobs:
         with:
           path: playmaker-website
       - uses: actions/checkout@v4
+        continue-on-error: true
         with:
           repository: Playmaker-Sports/playmaker-static
           path: playmaker-static
-          # If playmaker-static is private, add a read-only token as STATIC_REPO_TOKEN.
           token: ${{ secrets.STATIC_REPO_TOKEN || github.token }}
       - uses: actions/setup-node@v4
         with:
@@ -27,6 +29,7 @@ jobs:
         working-directory: playmaker-website
         run: npm ci && npx playwright install --with-deps chromium
       - name: Build
+        if: hashFiles('playmaker-static/event_config.json') != ''
         working-directory: playmaker-website
         run: node scripts/build-pages.js
       - name: Check committed dist/ is current

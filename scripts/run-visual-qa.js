@@ -83,7 +83,11 @@ async function run() {
   }
   await expectCount(page, ".home-hero-mark", 0, "Homepage hero should not show decorative vertical text");
   await expectCount(page, ".home-hero .hero-text-eyebrow, .home-hero .hero-footnote, .home-hero .hero-buttons", 0, "Homepage hero should keep its copy and controls minimal");
-  await expectCount(page, "#events-grid .event-card", 3, "Homepage should render three event cards");
+  // Expectations that change with the season come from the site's own event settings,
+  // photo list and articles, so a new event or article doesn't fail QA.
+  const config = await page.evaluate(() => fetchConfig());
+  const expectedEventNames = config.eventOrder.map((id) => config.events[id].eventName.replace(/ \d{4}$/, ""));
+  await expectCount(page, "#events-grid .event-card", expectedEventNames.length, "Homepage should render a card for every listed event");
   const eventImageSizes = await page.locator("#events-grid .event-card-img").evaluateAll((images) =>
     images.map((image) => {
       const box = image.getBoundingClientRect();
@@ -93,15 +97,13 @@ async function run() {
   if (eventImageSizes.some((size) => size.width !== eventImageSizes[0].width || size.height !== eventImageSizes[0].height)) {
     fail(`Homepage event images should use equal proportions (got ${JSON.stringify(eventImageSizes)})`);
   }
-  const homepageEventSources = await page.locator("#events-grid .event-card-bg").evaluateAll((images) =>
-    images.map((image) => image.getAttribute("src"))
-  );
-  if (homepageEventSources[0] !== "assets/news/first-playmakers-cup-recap.webp") {
-    fail(`Upcoming Playmakers Cup card should use color photography (got ${homepageEventSources[0] || "no image"})`);
+  const playmakersCupCardPhoto = await page.locator(".event-story-playmakers-cup .event-card-bg").getAttribute("src");
+  if (playmakersCupCardPhoto !== "assets/news/first-playmakers-cup-recap.webp") {
+    fail(`Playmakers Cup card should use color photography (got ${playmakersCupCardPhoto || "no image"})`);
   }
   const homepageEventNames = await page.locator("#events-grid .event-name").allTextContents();
-  if (homepageEventNames[1] !== "Winter Fest" || homepageEventNames[2] !== "Summer Championship") {
-    fail(`Homepage events should order Winter Fest second and Summer Championship third (got ${JSON.stringify(homepageEventNames)})`);
+  if (JSON.stringify(homepageEventNames) !== JSON.stringify(expectedEventNames)) {
+    fail(`Homepage events should follow the event settings order ${JSON.stringify(expectedEventNames)} (got ${JSON.stringify(homepageEventNames)})`);
   }
   const summerCardFilter = await page.locator(".event-story-summer-championship .event-card-bg").evaluate((image) => getComputedStyle(image).filter);
   if (!summerCardFilter.includes("grayscale(1)")) {
@@ -109,7 +111,9 @@ async function run() {
   }
   await expectVisible(page, ".home-hero-media.is-active", "Homepage should lead with tournament photography");
   await expectImagesLoaded(page, ".home-hero-media.is-active", "Homepage hero media should load");
-  await expectCount(page, "#home-hero-pagination button", 3, "Homepage hero should provide three slideshow controls");
+  const heroPhotoCount = await page.evaluate(() => HOME_HERO_PHOTOS.length);
+  if (heroPhotoCount < 2) fail(`Homepage hero should have at least two photos (got ${heroPhotoCount})`);
+  await expectCount(page, "#home-hero-pagination button", heroPhotoCount, "Homepage hero should provide one slideshow control per photo");
   await expectCount(page, "#home-countdown", 0, "Homepage hero should not show an event countdown");
   await expectVisible(page, "#upcoming-event #upcoming-title", "Homepage second section should show the current event");
   const secondSectionId = await page.locator("main > section").nth(1).getAttribute("id");
@@ -126,7 +130,9 @@ async function run() {
   await expectFooter(page);
 
   await page.goto(`${baseUrl}/news.html`, { waitUntil: "networkidle" });
-  await expectCount(page, "#news-grid .news-card", 8, "News page should render all eight posts, including the new tournament article");
+  const posts = require("../dist/data/news.json");
+  if (!posts.length) fail("News should have at least one post");
+  await expectCount(page, "#news-grid .news-card", posts.length, "News page should render every post");
   await expectImagesLoaded(page, "#news-grid .news-card img", "News images should load from the built site");
   const firstArticleHref = await page.locator("#news-grid .news-card").first().getAttribute("href");
   if (!firstArticleHref) {
@@ -160,8 +166,16 @@ async function run() {
     await expectFooter(page);
   }
 
-  await page.goto(`${baseUrl}/playmakers-cup.html`, { waitUntil: "networkidle" });
-  await expectVisible(page, ".event-info-intro .event-countdown", "Playmakers Cup should show its countdown with the tournament information");
+  // Countdown: shown before an event, gone after it. Fixed dates, so the result never depends on today's.
+  await withEventSettings(page, "playmakers-cup", { archived: false, startDate: "2099-11-28", endDate: "2099-11-29" }, async () => {
+    await page.goto(`${baseUrl}/playmakers-cup.html`, { waitUntil: "networkidle" });
+    await expectVisible(page, ".event-info-intro .event-countdown", "An upcoming event should show its countdown with the tournament information");
+  });
+  await withEventSettings(page, "playmakers-cup", { archived: false, startDate: "2020-11-28", endDate: "2020-11-29" }, async () => {
+    await page.goto(`${baseUrl}/playmakers-cup.html`, { waitUntil: "networkidle" });
+    await expectVisible(page, ".event-info-intro .event-info-logo", "A finished event should still show its information");
+    if (await page.locator(".event-countdown").isVisible()) fail("A finished event should not show a countdown");
+  });
 
   await page.goto(`${baseUrl}/winter-fest.html`, { waitUntil: "networkidle" });
   const winterFestText = await page.locator(".event-page-shell").textContent().catch(() => "");
@@ -203,14 +217,16 @@ async function run() {
   }
   if (!sawPks) fail("Schedule should show penalty-kick results (Summer Championship 2026 final went to PKs)");
 
-  await page.goto(`${baseUrl}/teams.html?slug=playmakers-cup`, { waitUntil: "networkidle" });
-  await expectTextNotContaining(page, "#teams-grid", "Loading teams...", "Teams page should finish loading");
-  await expectVisible(page, "#teams-grid", "Teams page grid should be visible");
-  const playmakersCupTeamsText = await page.locator("#teams-grid").textContent().catch(() => "");
-  if (!(playmakersCupTeamsText || "").includes("Team data will be available closer to the event.")) {
-    fail("Playmakers Cup teams page should show the coming-soon placeholder for schedule-disabled events");
-  }
-  await expectFooter(page);
+  await withEventSettings(page, "playmakers-cup", { archived: false, scheduleDisabled: true }, async () => {
+    await page.goto(`${baseUrl}/teams.html?slug=playmakers-cup`, { waitUntil: "networkidle" });
+    await expectTextNotContaining(page, "#teams-grid", "Loading teams...", "Teams page should finish loading");
+    await expectVisible(page, "#teams-grid", "Teams page grid should be visible");
+    const teamsText = await page.locator("#teams-grid").textContent().catch(() => "");
+    if (!(teamsText || "").includes("Team data will be available closer to the event.")) {
+      fail("Teams page should show the coming-soon placeholder for schedule-disabled events");
+    }
+    await expectFooter(page);
+  });
 
   await page.goto(`${baseUrl}/teams.html?slug=summer-championship`, { waitUntil: "networkidle" });
   await expectVisible(page, "#teams-grid .team-card", "Archived teams page should render team cards");
@@ -254,6 +270,20 @@ async function run() {
   }
 
   console.log("Visual QA checks passed.");
+}
+
+// Load pages as if the series' current event had these settings, whatever Ops has published.
+async function withEventSettings(page, slug, settings, check) {
+  const published = await page.evaluate(() => fetchConfig());
+  const id = await page.evaluate((s) => fetchConfig().then((c) => getEventBySlug(c, s).eventId), slug);
+  const config = { ...published, events: { ...published.events, [id]: { ...published.events[id], ...settings } } };
+  const serve = (route) => route.fulfill({ json: config, headers: { "access-control-allow-origin": "*" } });
+  await page.route("**/event_config.json", serve);
+  try {
+    await check();
+  } finally {
+    await page.unroute("**/event_config.json", serve);
+  }
 }
 
 async function teamIdByName(page, name) {

@@ -32,7 +32,6 @@ A news article may name its event, because it is a dated story.
 ## Every time
 1. Run `git pull` in this repo and in `../playmaker-static` first. The build copies event data from there.
 2. Never edit `dist/` by hand. Edit the source, then run `node scripts/build-pages.js`.
-3. Run `node scripts/test-current-event.js` and `node scripts/qa-dist.js`, then look at the page at desktop and phone width.
-   A few QA checks are out of date (slideshow and news counts). Run QA before your edit too, and only accept the same failures.
+3. Run `node scripts/test-current-event.js` and `node scripts/qa-dist.js`. Both must pass. Then look at the page at desktop and phone width.
 4. Show the person the result and ask before pushing. Pushing `main` puts it on the live site.
 5. Commit source and `dist/` together. Never force-push.
