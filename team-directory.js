@@ -16,6 +16,20 @@
     return src ? '<img src="' + src + '" alt=""' + (lazy ? ' loading="lazy"' : "") + " />" : "";
   }
 
+  // Round club badge. Shows the club's first letter when there is no logo or it fails to load.
+  function clubBadge(url, name) {
+    // GotSport keeps a small copy of every logo next to the full-size one.
+    var src = safeUrl(String(url || "").replace(/(\/\/system\.gotsport\.com\/.*)\/full\//, "$1/icon/"));
+    var letter = esc((String(name || "").match(/[a-z0-9]/i) || ["?"])[0].toUpperCase());
+    return '<span class="club-badge" data-letter="' + letter + '" aria-hidden="true">' +
+      (src ? '<img src="' + src + '" alt="" loading="lazy" decoding="async" />' : letter) + "</span>";
+  }
+
+  document.addEventListener("error", function (e) {
+    var badge = e.target.parentNode;
+    if (badge && badge.classList && badge.classList.contains("club-badge")) badge.textContent = badge.getAttribute("data-letter");
+  }, true);
+
   function renderTeamCards(teams, options) {
     return teams.map(function (team) {
       var secondaryLine = options.secondaryLine ? options.secondaryLine(team) : (team.club || "");
@@ -66,13 +80,13 @@
       var style = row.id === highlightTeamId ? ' style="background:var(--accent-soft);"' : "";
       return "<tr" + style + ">" +
         "<td>" + (row.rank || index + 1) + "</td>" +
-        "<td>" + esc(row.name) + "</td>" +
+        '<td><span class="standings-team">' + clubBadge(row.logoUrl, row.club || row.name) + "<span>" + esc(row.name) + "</span></span></td>" +
         "<td>" + row.mp + "</td><td>" + row.w + "</td><td>" + row.d + "</td><td>" + row.l + "</td>" +
-        "<td>" + row.gf + "</td><td>" + row.ga + "</td><td>" + row.gd + "</td><td>" + row.pts + "</td>" +
+        '<td class="standings-goals">' + row.gf + '</td><td class="standings-goals">' + row.ga + "</td><td>" + (row.gd > 0 ? "+" : "") + row.gd + '</td><td class="standings-points">' + row.pts + "</td>" +
       "</tr>";
     }).join("");
     return '<table class="standings-table"><thead><tr>' +
-      "<th>#</th><th>Team</th><th>GP</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th>" +
+      "<th>#</th><th>Team</th><th>GP</th><th>W</th><th>D</th><th>L</th><th class='standings-goals'>GF</th><th class='standings-goals'>GA</th><th>GD</th><th>Pts</th>" +
       "</tr></thead><tbody>" + rows + "</tbody></table>";
   }
 
@@ -88,23 +102,63 @@
     el.innerHTML = renderStandingsTable(table.teams, team.id);
   }
 
-  // Match rows for any list of matches (used by team pages and the schedule).
-  function renderMatchCards(matches) {
-    return matches.map(function (match) {
-      var score = formatScore(match);
-      var stage = match.type === "Playoffs" ? (match.stage || "Playoffs") : "";
-      var status = match.status ? " • " + match.status : "";
+  function matchSide(match, side, won, lost) {
+    var name = match[side + "Team"] || "TBD";
+    return '<div class="match-team match-team-' + side + (won ? " match-won" : lost ? " match-lost" : "") + '">' +
+      clubBadge(match[side + "LogoUrl"], match[side + "Club"] || name) +
+      '<div class="match-team-name">' + esc(name) + "</div>" +
+    "</div>";
+  }
+
+  // Match cards for any list of matches (team pages, the schedule and the fields view).
+  // options.teams fills in missing logos; options.hideDate when the cards sit under a day
+  // heading; options.hideField and options.showDivision for one field's games.
+  function renderMatchCards(matches, options) {
+    options = options || {};
+    var logos = {};
+    (options.teams || []).forEach(function (t) { if (t.id) logos[t.id] = t.logoUrl; });
+
+    return matches.map(function (raw) {
+      var match = Object.assign({}, raw, {
+        homeLogoUrl: raw.homeLogoUrl || logos[raw.homeTeamId],
+        awayLogoUrl: raw.awayLogoUrl || logos[raw.awayTeamId]
+      });
+      var played = !PlaymakerData.isUpcoming(match);
+      var place = PlaymakerData.matchPlace(match);
+      var pks = played && match.hasPKs && match.homePK !== null && match.awayPK !== null;
+      var margin = played ? (match.homeScore - match.awayScore) || (pks ? match.homePK - match.awayPK : 0) : 0;
+      var division = [match.gender, match.age, match.bracket].filter(Boolean).join(" ");
+      var when = options.hideDate ? match.startTime || "Time TBD" : formatMatchWhen(match);
+      var where = options.hideField ? "" : [options.hideVenue ? "" : place.venue, place.field].filter(Boolean).join(" • ");
+      var tags = [
+        options.showDivision ? division : "",
+        match.type === "Playoffs" ? match.stage || "Playoffs" : "",
+        // "Scheduled" is GotSport's default and adds nothing; Forfeit, Postponed etc. do.
+        match.status && match.status !== "Scheduled" ? match.status : ""
+      ].filter(Boolean);
+
       return '<div class="match-card">' +
-        '<div class="match-team"><div class="match-team-name">' + esc(match.homeTeam || "TBD") + "</div></div>" +
+        '<div class="match-head">' +
+          '<span class="match-when">' + esc(when) + "</span>" +
+          tags.map(function (tag) { return '<span class="match-tag">' + esc(tag) + "</span>"; }).join("") +
+          '<span class="match-where">' + esc(where || (match.matchNum ? "Game " + match.matchNum : "")) + "</span>" +
+        "</div>" +
+        matchSide(match, "home", margin > 0, margin < 0) +
         '<div class="match-center">' +
-          '<div class="match-score' + (score ? " score-final" : "") + '">' + esc(score || "vs") + "</div>" +
-          (stage ? '<div class="match-time">' + esc(stage) + "</div>" : "") +
+          '<div class="match-score' + (played ? " score-final" : "") + '">' + (played ? match.homeScore + "<i>–</i>" + match.awayScore : "vs") + "</div>" +
+          (pks ? '<div class="match-time">PKs ' + match.homePK + "–" + match.awayPK + "</div>" : "") +
         "</div>" +
-        '<div class="match-team match-team-away"><div class="match-team-name">' + esc(match.awayTeam || "TBD") + "</div></div>" +
-        '<div style="grid-column:1/-1;" class="match-meta">' +
-          esc(formatMatchWhen(match) + (match.location ? " • " + match.location : "") + status) +
-        "</div>" +
+        matchSide(match, "away", margin < 0, margin > 0) +
       "</div>";
+    }).join("");
+  }
+
+  // Match cards under a heading for each day.
+  function renderMatchDays(matches, options) {
+    return PlaymakerData.matchDays(matches).map(function (day) {
+      return '<section class="match-day"><h3 class="match-day-title">' + esc([day.weekday, day.date].filter(Boolean).join(", ")) +
+        "<span>" + day.matches.length + (day.matches.length === 1 ? " game" : " games") + "</span></h3>" +
+        '<div class="matches-list">' + renderMatchCards(day.matches, Object.assign({ hideDate: true }, options)) + "</div></section>";
     }).join("");
   }
 
@@ -113,11 +167,12 @@
     if (!el) return;
 
     var matches = PlaymakerData.teamMatches(team, allMatches);
-    el.innerHTML = matches.length ? renderMatchCards(matches) : pageUtils.renderStateMessage("No matches found for this team.");
+    el.innerHTML = matches.length ? renderMatchCards(matches, { teams: [team] }) : pageUtils.renderStateMessage("No matches found for this team.");
   }
 
   window.teamDirectory = {
     renderMatchCards: renderMatchCards,
+    renderMatchDays: renderMatchDays,
     renderStandingsTable: renderStandingsTable,
     renderTeamCards: renderTeamCards,
     renderTeamHeader: renderTeamHeader,

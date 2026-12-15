@@ -439,6 +439,48 @@
     }).sort(compareMatches);
   }
 
+  /** Split "Arroyo Vista Park - Field #01" into { venue, field: "Field 1" }. */
+  function matchPlace(match) {
+    var location = clean(match.location);
+    var at = location.lastIndexOf(' - ');
+    var field = at === -1 ? '' : location.slice(at + 3);
+    return { venue: at === -1 ? location : location.slice(0, at), field: field.replace(/#\s*0*(?=\d)/g, '').trim() };
+  }
+
+  /** Every field in use with its matches in kickoff order: venue A-Z, then field number. Matches without a location are left out. */
+  function fieldSchedules(matches) {
+    var byKey = {};
+    matches.forEach(function (m) {
+      var place = matchPlace(m);
+      if (!place.venue && !place.field) return;
+      var key = place.venue + '|' + place.field;
+      if (!byKey[key]) byKey[key] = { key: key, venue: place.venue, field: place.field, label: place.field || place.venue, matches: [] };
+      byKey[key].matches.push(m);
+    });
+    return Object.keys(byKey).map(function (key) {
+      byKey[key].matches.sort(compareMatches);
+      return byKey[key];
+    }).sort(function (a, b) {
+      return a.venue.localeCompare(b.venue) || a.field.localeCompare(b.field, 'en', { numeric: true });
+    });
+  }
+
+  var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  /** Matches grouped by day, in order: { key: "2026-11-28", weekday: "Saturday", date: "Nov 28, 2026", matches }. Undated matches come last. */
+  function matchDays(matches) {
+    var byKey = {};
+    matches.slice().sort(compareMatches).forEach(function (m) {
+      var key = /^\d{4}-\d{2}-\d{2}/.test(m.kickoff || '') ? m.kickoff.slice(0, 10) : '';
+      if (!byKey[key]) {
+        var p = key.split('-').map(Number);
+        byKey[key] = { key: key, weekday: key ? WEEKDAYS[new Date(p[0], p[1] - 1, p[2]).getDay()] : '', date: key ? m.date : 'Date TBD', matches: [] };
+      }
+      byKey[key].matches.push(m);
+    });
+    return Object.keys(byKey).sort(function (a, b) { return (a || '9').localeCompare(b || '9'); }).map(function (key) { return byKey[key]; });
+  }
+
   function isUpcoming(match) {
     return match.homeScore === null || match.awayScore === null;
   }
@@ -676,6 +718,9 @@
     teamMatches: teamMatches,
     divisionMatches: divisionMatches,
     compareMatches: compareMatches,
+    matchPlace: matchPlace,
+    fieldSchedules: fieldSchedules,
+    matchDays: matchDays,
     isUpcoming: isUpcoming,
     rulesBlocks: rulesBlocks,
     seriesSlug: seriesSlug,

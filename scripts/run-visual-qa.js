@@ -200,21 +200,38 @@ async function run() {
   await page.goto(`${baseUrl}/results.html?event=50767`, { waitUntil: "networkidle" });
   await expectNoErrorState(page, "#data-container", "Winter Fest 2026 results should load");
   await expectCountAtLeast(page, "#ep-standings-container .standings-table tbody tr", 3, "Results page should render standings rows");
-  await expectCountAtLeast(page, "#ep-division-select option", 10, "Results page should list every division");
+  const winterDivisions = await eachDivision(page, async () => {});
+  if (winterDivisions.length < 10 || new Set(winterDivisions).size !== winterDivisions.length) {
+    fail(`Division buttons should reach every division once (got ${winterDivisions.join(", ")})`);
+  }
   await page.click("#ep-view-schedule");
   await expectCountAtLeast(page, "#ep-schedule-container .match-card", 3, "Schedule view should render match cards");
+
+  await expectCountAtLeast(page, "#ep-schedule-container .match-day-title", 1, "Schedule should group games by day");
+  await page.click("#ep-view-standings");
+  await expectCountAtLeast(page, "#ep-standings-container .club-badge", 3, "Standings should show club badges");
+
+  // Fields view: every game with a location appears under exactly one field.
+  await page.goto(`${baseUrl}/results.html?event=51438&view=fields`, { waitUntil: "networkidle" });
+  const fieldButtons = page.locator("#ep-field-filters [data-field]");
+  let fieldGames = 0;
+  for (let i = 0; i < (await fieldButtons.count()); i++) {
+    await fieldButtons.nth(i).click();
+    fieldGames += await page.locator("#ep-fields-container .match-card").count();
+  }
+  const locatedGames = await page.evaluate(() =>
+    fetch("archived/summer-championship-2026.json").then((r) => r.json()).then((d) => d.matches.filter((m) => m.location).length));
+  if (!locatedGames || fieldGames !== locatedGames) fail(`Fields view should show every game once (expected ${locatedGames}, got ${fieldGames})`);
 
   await page.goto(`${baseUrl}/results.html?event=51438`, { waitUntil: "networkidle" });
   await expectNoErrorState(page, "#data-container", "Summer Championship 2026 results should load");
   await page.click("#ep-view-schedule");
   const scheduleText = await page.locator("#ep-schedule-container").textContent().catch(() => "");
   if (!/Aug 0[12], 2026/.test(scheduleText || "")) fail("Schedule should show match dates for the logged-in data shape");
-  const allDivisions = await page.locator("#ep-division-select option").evaluateAll((options) => options.map((o) => o.value));
   let sawPks = false;
-  for (const value of allDivisions) {
-    await page.selectOption("#ep-division-select", value);
-    if (((await page.locator("#ep-schedule-container").textContent()) || "").includes("PKs")) { sawPks = true; break; }
-  }
+  await eachDivision(page, async () => {
+    sawPks = sawPks || ((await page.locator("#ep-schedule-container").textContent()) || "").includes("PKs");
+  });
   if (!sawPks) fail("Schedule should show penalty-kick results (Summer Championship 2026 final went to PKs)");
 
   await withEventSettings(page, "playmakers-cup", { archived: false, scheduleDisabled: true }, async () => {
@@ -284,6 +301,27 @@ async function withEventSettings(page, slug, settings, check) {
   } finally {
     await page.unroute("**/event_config.json", serve);
   }
+}
+
+// Tap through every gender, age and bracket button; returns the division titles shown.
+async function eachDivision(page, visit) {
+  const titles = [];
+  const walk = async (level) => {
+    if (level === 3) {
+      titles.push(await page.locator(".field-title:visible").first().textContent());
+      await visit();
+      return;
+    }
+    const buttons = page.locator(`#ep-division-picker [data-level="${level}"]`);
+    const count = await buttons.count();
+    if (!count) await walk(level + 1);
+    for (let i = 0; i < count; i++) {
+      await buttons.nth(i).click();
+      await walk(level + 1);
+    }
+  };
+  await walk(0);
+  return titles;
 }
 
 async function teamIdByName(page, name) {
