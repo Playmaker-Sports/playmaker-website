@@ -112,6 +112,18 @@ function keepLiveResultsFresh(event, container, dataAsOf, view) {
   });
 }
 
+// An open menu closes on a tap anywhere else, or Escape.
+function closePickers(except) {
+  document.querySelectorAll(".picker[open]").forEach(function (picker) { if (picker !== except) picker.open = false; });
+}
+document.addEventListener("click", function (e) { closePickers(e.target.closest(".picker")); });
+document.addEventListener("keydown", function (e) {
+  var open = e.key === "Escape" && document.querySelector(".picker[open]");
+  if (!open) return;
+  open.open = false;
+  open.querySelector("summary").focus();
+});
+
 function renderScheduleStandingsSection(container, data, isLive, initialState) {
   var esc = pageUtils.esc;
   var divisions = PlaymakerData.divisions(data.teams);
@@ -150,11 +162,7 @@ function renderScheduleStandingsSection(container, data, isLive, initialState) {
     '<div class="field-filters" id="ep-field-filters" style="display:none;">' +
       (days.length > 1 ? '<div class="gender-toggle" id="ep-day-toggle">' + toggleButton("data-day", "", "All days") +
         days.map(function (d) { return toggleButton("data-day", d.key, d.weekday.slice(0, 3) + ", " + d.date.replace(/, \d{4}$/, "")); }).join("") + "</div>" : "") +
-      venues.map(function (venue) {
-        return (venues.length > 1 ? '<div class="field-venue">' + esc(venue) + "</div>" : "") +
-          '<div class="gender-toggle field-toggle">' + fields.filter(function (f) { return f.venue === venue; })
-            .map(function (f) { return toggleButton("data-field", f.key, f.label); }).join("") + "</div>";
-      }).join("") +
+      '<div id="ep-field-picker"></div>' +
     "</div>" +
     '<div id="ep-standings-container"></div>' +
     '<div id="ep-schedule-container" style="display:none;"></div>' +
@@ -175,46 +183,52 @@ function renderScheduleStandingsSection(container, data, isLive, initialState) {
     state.query = initialState.query || "";
   }
   var divisionPicker = document.getElementById("ep-division-picker");
+  var fieldPicker = document.getElementById("ep-field-picker");
   var teamFilter = document.getElementById("ep-team-filter");
   var standingsEl = document.getElementById("ep-standings-container");
   var scheduleEl = document.getElementById("ep-schedule-container");
   var fieldsEl = document.getElementById("ep-fields-container");
   var fieldFilters = document.getElementById("ep-field-filters");
 
-  // Pick a division in up to three taps: gender, age, bracket. A row with one choice is hidden.
-  var LEVELS = ["gender", "age", "bracket"];
+  var genders = Array.from(new Set(divisions.map(function (d) { return d.gender; })));
 
-  function optionsFor(level) {
-    var current = currentDivision();
-    var matching = divisions.filter(function (d) {
-      return LEVELS.slice(0, level).every(function (name) { return d[name] === current[name]; });
-    });
-    return Array.from(new Set(matching.map(function (d) { return d[LEVELS[level]]; })));
+  // A button showing the current choice; tapping it opens a menu of every other choice.
+  function menu(id, label, body) {
+    return '<details class="picker" id="' + id + '"><summary>' + esc(label) + '</summary><div class="picker-menu">' + body + "</div></details>";
+  }
+
+  function choice(attribute, value, label, active) {
+    return '<button type="button" class="picker-choice' + (active ? " active" : "") + '" ' + attribute + '="' + esc(value) + '" aria-pressed="' + active + '">' + esc(label) + "</button>";
   }
 
   function renderDivisionPicker() {
     var current = currentDivision();
-    divisionPicker.innerHTML = !current ? "" : LEVELS.map(function (name, level) {
-      var options = optionsFor(level);
-      return options.length < 2 ? "" : '<div class="gender-toggle division-level" role="group" aria-label="' + name + '">' +
-        options.map(function (value) {
-          return '<button type="button" class="gender-toggle-btn' + (value === current[name] ? " active" : "") + '" data-level="' + level +
-            '" data-value="' + esc(value) + '" aria-pressed="' + (value === current[name]) + '">' + esc(value || "Other") + "</button>";
-        }).join("") + "</div>";
-    }).join("");
+    if (!current) {
+      divisionPicker.innerHTML = "";
+      return;
+    }
+    var sameGender = divisions.filter(function (d) { return d.gender === current.gender; });
+    var ages = Array.from(new Set(sameGender.map(function (d) { return d.age; })));
+    divisionPicker.innerHTML =
+      (genders.length > 1 ? '<div class="gender-toggle">' + genders.map(function (g) {
+        return '<button type="button" class="gender-toggle-btn' + (g === current.gender ? " active" : "") + '" data-gender="' + esc(g) + '" aria-pressed="' + (g === current.gender) + '">' + esc(g || "Other") + "</button>";
+      }).join("") + "</div>" : "") +
+      menu("ep-division-menu", [current.age, current.bracket].filter(Boolean).join(" ") || current.label, ages.map(function (age) {
+        return '<div class="picker-row"><span class="picker-label">' + esc(age || "Other") + '</span><div class="picker-choices">' +
+          sameGender.filter(function (d) { return d.age === age; }).map(function (d) {
+            return choice("data-division", d.key, d.bracket || "All teams", d === current);
+          }).join("") + "</div></div>";
+      }).join(""));
   }
 
-  // Keep the visitor's age and bracket when the new gender or age has them too.
-  function chooseDivision(level, value) {
+  // Keep the visitor's age and bracket when the other gender has them too.
+  function chooseGender(gender) {
     var current = currentDivision();
-    var wanted = LEVELS.map(function (name, i) { return i === level ? value : current[name]; });
-    var options = divisions.filter(function (d) {
-      return LEVELS.slice(0, level + 1).every(function (name, i) { return d[name] === wanted[i]; });
+    var options = divisions.filter(function (d) { return d.gender === gender; });
+    ["age", "bracket"].forEach(function (name) {
+      var same = options.filter(function (d) { return d[name] === current[name]; });
+      if (same.length) options = same;
     });
-    for (var i = level + 1; i < LEVELS.length; i++) {
-      var same = options.filter(function (d) { return d[LEVELS[i]] === wanted[i]; });
-      options = same.length ? same : options;
-    }
     state.divisionKey = options[0].key;
   }
 
@@ -251,7 +265,12 @@ function renderScheduleStandingsSection(container, data, isLive, initialState) {
 
   function renderFields() {
     var field = fields.find(function (f) { return f.key === state.fieldKey; });
-    fieldFilters.querySelectorAll("[data-field]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-field") === state.fieldKey); });
+    fieldPicker.innerHTML = menu("ep-field-menu", (venues.length > 1 && field.field ? field.venue + " " : "") + field.label, venues.map(function (venue) {
+      return (venues.length > 1 ? '<div class="field-venue">' + esc(venue) + "</div>" : "") + '<div class="picker-fields">' +
+        fields.filter(function (f) { return f.venue === venue; }).map(function (f) {
+          return choice("data-field", f.key, f.label, f === field);
+        }).join("") + "</div>";
+    }).join(""));
     fieldFilters.querySelectorAll("[data-day]").forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-day") === state.day); });
     var matches = field.matches.filter(function (m) { return !state.day || m.kickoff.slice(0, 10) === state.day; });
     fieldsEl.innerHTML = '<h2 class="field-title">' + esc(field.label) + "</h2>" + (matches.length
@@ -288,17 +307,17 @@ function renderScheduleStandingsSection(container, data, isLive, initialState) {
     if (btn.hasAttribute("data-field")) state.fieldKey = btn.getAttribute("data-field");
     else state.day = btn.getAttribute("data-day");
     renderFields();
+    if (btn.hasAttribute("data-field")) fieldPicker.querySelector("summary").focus({ preventScroll: true });
   });
   divisionPicker.addEventListener("click", function (e) {
     var btn = e.target.closest("button");
     if (!btn) return;
-    var level = btn.getAttribute("data-level");
-    var value = btn.getAttribute("data-value");
-    chooseDivision(Number(level), value);
+    var byGender = btn.hasAttribute("data-gender");
+    if (byGender) chooseGender(btn.getAttribute("data-gender"));
+    else state.divisionKey = btn.getAttribute("data-division");
     render();
-    // The buttons were redrawn; keep keyboard focus on the chosen one.
-    var chosen = divisionPicker.querySelector('[data-level="' + level + '"].active');
-    if (chosen) chosen.focus({ preventScroll: true });
+    // The buttons were redrawn; keep keyboard focus where it was.
+    divisionPicker.querySelector(byGender ? ".gender-toggle .active" : "summary").focus({ preventScroll: true });
   });
   teamFilter.addEventListener("input", renderSchedule);
 

@@ -875,8 +875,120 @@ body {
 }
 
 .division-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* One button with the current choice; opens a menu of the rest. */
+.picker {
+  position: relative;
+  width: fit-content;
+}
+
+.picker summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 210px;
+  padding: 7px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 20px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.picker summary::-webkit-details-marker {
+  display: none;
+}
+
+.picker summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border: solid var(--accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.picker[open] summary::after {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+
+.picker-menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 440px;
+  padding: 8px;
+  background: #181c27;
+  border: 1px solid #343a4d;
+  border-radius: 16px;
+  box-shadow: var(--shadow-soft);
+}
+
+.picker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+}
+
+.picker-row + .picker-row {
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.picker-label {
+  width: 40px;
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.picker-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.picker-choice {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.picker-choice:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.picker-choice.active {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.picker-fields {
   display: grid;
-  gap: 10px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.picker-menu .field-venue {
+  padding: 8px 12px 4px;
 }
 
 .field-filters .filter-bar {
@@ -897,8 +1009,6 @@ body {
   margin-bottom: 24px;
 }
 
-.field-toggle,
-.division-level,
 #ep-day-toggle {
   flex-wrap: wrap;
 }
@@ -918,13 +1028,21 @@ body {
     padding-top: 28px;
   }
 
-  .field-toggle {
+  .division-picker {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
   }
 
-  .field-toggle .gender-toggle-btn {
-    padding: 9px 4px;
+  .picker,
+  .picker-menu {
+    width: 100%;
+  }
+
+  .picker-fields {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .picker-choice {
+    padding: 8px 9px;
   }
 
   .results-shell .event-info-card {
@@ -2301,6 +2419,81 @@ body {
 
 .match-won .match-team-name {
   font-weight: 700;
+}
+
+/* Title game */
+.match-final {
+  padding: 0 24px 20px;
+  overflow: hidden;
+  border: 1px solid var(--accent);
+  background: linear-gradient(180deg, rgba(244, 200, 91, 0.16), rgba(244, 200, 91, 0.03) 70%), var(--card-bg);
+}
+
+.match-final-title {
+  grid-column: 1 / -1;
+  margin: 0 -24px 2px;
+  padding: 9px 16px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 15px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.match-final .club-badge {
+  width: 64px;
+  height: 64px;
+  font-size: 24px;
+}
+
+.match-final .club-badge img {
+  padding: 6px;
+}
+
+.match-card.match-final .match-team-name {
+  font-size: 17px;
+}
+
+.match-final .match-score {
+  font-size: 38px;
+}
+
+.match-champion {
+  grid-column: 1 / -1;
+  padding-top: 14px;
+  border-top: 1px solid rgba(244, 200, 91, 0.3);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.match-champion span {
+  margin-right: 6px;
+  color: var(--accent);
+}
+
+.match-card.match-final .match-time {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .match-final {
+    padding: 0 14px 16px;
+  }
+
+  .match-final-title {
+    margin: 0 -14px 2px;
+  }
+
+  .match-card.match-final .match-team-name {
+    font-size: 14px;
+  }
+
+  .match-final .match-score {
+    font-size: 30px;
+  }
 }
 
 .match-day + .match-day {

@@ -102,6 +102,11 @@
     el.innerHTML = renderStandingsTable(table.teams, team.id);
   }
 
+  // The division's title game, not a semifinal or a placement game.
+  function isFinal(match) {
+    return match.type === "Playoffs" && /^(championship )?finals?$/i.test(String(match.stage || "").trim());
+  }
+
   function matchSide(match, side, won, lost) {
     var name = match[side + "Team"] || "TBD";
     return '<div class="match-team match-team-' + side + (won ? " match-won" : lost ? " match-lost" : "") + '">' +
@@ -130,14 +135,17 @@
       var division = [match.gender, match.age, match.bracket].filter(Boolean).join(" ");
       var when = options.hideDate ? match.startTime || "Time TBD" : formatMatchWhen(match);
       var where = options.hideField ? "" : [options.hideVenue ? "" : place.venue, place.field].filter(Boolean).join(" • ");
+      var final = isFinal(match);
+      var champion = final && margin ? (margin > 0 ? match.homeTeam : match.awayTeam) : "";
       var tags = [
-        options.showDivision ? division : "",
-        match.type === "Playoffs" ? match.stage || "Playoffs" : "",
+        options.showDivision && !final ? division : "",
+        match.type === "Playoffs" && !final ? match.stage || "Playoffs" : "",
         // "Scheduled" is GotSport's default and adds nothing; Forfeit, Postponed etc. do.
         match.status && match.status !== "Scheduled" ? match.status : ""
       ].filter(Boolean);
 
-      return '<div class="match-card">' +
+      return '<div class="match-card' + (final ? " match-final" : "") + '">' +
+        (final ? '<div class="match-final-title">' + esc([division, "Final"].filter(Boolean).join(" ")) + "</div>" : "") +
         '<div class="match-head">' +
           '<span class="match-when">' + esc(when) + "</span>" +
           tags.map(function (tag) { return '<span class="match-tag">' + esc(tag) + "</span>"; }).join("") +
@@ -149,6 +157,7 @@
           (pks ? '<div class="match-time">PKs ' + match.homePK + "–" + match.awayPK + "</div>" : "") +
         "</div>" +
         matchSide(match, "away", margin < 0, margin > 0) +
+        (champion ? '<div class="match-champion"><span>Champion</span> ' + esc(champion) + "</div>" : "") +
       "</div>";
     }).join("");
   }
