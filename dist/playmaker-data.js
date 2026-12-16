@@ -487,16 +487,27 @@
 
   // ── rules ─────────────────────────────────────────────────────────────────
 
+  /** Season of a start date: "2027-02-27" → "2026/27". Seasons run August 1 to July 31. */
+  function seasonLabel(startDate) {
+    var parts = /^(\d{4})-(\d{2})/.exec(startDate || '');
+    if (!parts) return '';
+    var first = Number(parts[1]) - (Number(parts[2]) < 8 ? 1 : 0);
+    return first + '/' + String(first + 1).slice(-2);
+  }
+
   /**
    * Turn rules_template.json + one event into renderable blocks:
    * {type: header|sectionHeader|subHeader|text|italic|listItem|table, text, headers, rows, columnStyles}.
    * General rules always render; per-event refund sections are skipped when
    * the event has no `rules` object. List items starting with "*" are notes.
+   * {eventName} and {season} come from the event itself; other {keys} from its `rules`.
    */
   function rulesBlocks(template, event) {
     var rules = (event && event.rules) || {};
     var values = { eventName: (event && event.eventName) || '' };
-    Object.keys(rules).forEach(function (key) { if (typeof rules[key] === 'string') values[key] = rules[key]; });
+    var season = seasonLabel(event && event.startDate);
+    if (season) values.season = season;
+    Object.keys(rules).forEach(function (key) { if (typeof rules[key] === 'string' && values[key] === undefined) values[key] = rules[key]; });
     var blocks = [];
 
     function fill(text) {
@@ -641,6 +652,10 @@
       if (ev.rules) {
         if (!Array.isArray(ev.rules.refundLines)) errors.push(id + ': rules.refundLines must be an array');
         if (!ev.rules.refundHeader) errors.push(id + ': rules.refundHeader is required');
+        if (!ev.archived && Array.isArray(ev.rules.refundLines) && !ev.rules.refundLines.length) warnings.push(id + ': rules.refundLines has no refund dates');
+        // Apps before 3.3 read these two from `rules`, so they must match the event.
+        if (ev.rules.eventName !== ev.eventName) errors.push(id + ': rules.eventName must be "' + ev.eventName + '"');
+        if (ev.startDate && ev.rules.season !== seasonLabel(ev.startDate)) errors.push(id + ': rules.season must be "' + seasonLabel(ev.startDate) + '"');
       }
       checkAsset(id, 'logoPath', ev.logoPath, true);
       checkAsset(id, 'fieldMapPath', ev.fieldMapPath, !ev.fieldMapDisabled && !ev.archived);
@@ -723,6 +738,7 @@
     matchDays: matchDays,
     isUpcoming: isUpcoming,
     rulesBlocks: rulesBlocks,
+    seasonLabel: seasonLabel,
     seriesSlug: seriesSlug,
     eventForSeries: eventForSeries,
     withId: withId,

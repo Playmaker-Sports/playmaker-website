@@ -60,7 +60,6 @@ function renderHomeUpcoming(config) {
   var ended = eventHasEnded(event);
   var mapReady = !ended && Boolean(event.fieldMapPath) && !event.fieldMapDisabled;
   var scheduleReady = Boolean(event.gotsportUrl) && !event.scheduleDisabled;
-  var photo = (ended && HOME_RESULTS_PHOTOS[slug]) || HOME_EVENT_CARD_PHOTOS[slug] || (EVENT_PHOTOS[slug] || [])[0] || "";
   var media = document.getElementById("upcoming-media");
   var kicker = document.getElementById("upcoming-kicker");
   var meta = document.getElementById("upcoming-meta");
@@ -80,7 +79,7 @@ function renderHomeUpcoming(config) {
   } else {
     media.classList.add("home-results-photo");
     section.classList.add("home-results");
-    media.innerHTML = photo ? '<img class="home-results-img" src="' + esc(photo) + '" alt="' + esc(event.eventName) + '" decoding="async" />' : "";
+    media.innerHTML = '<img class="home-results-img" src="' + esc(HOME_LATEST_PHOTO) + '" alt="Champions at a Playmaker Sports tournament" decoding="async" />';
   }
   if (ended) {
     title = event.eventName + " Results";

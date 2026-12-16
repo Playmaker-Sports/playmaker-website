@@ -150,15 +150,14 @@ const HOME_HERO_FIT = [
   "assets/gallery/champions-boys-playmakers-cup-2026.jpg",
 ];
 
-// Homepage photo once a series' current event has finished ("<event> Results").
-const HOME_RESULTS_PHOTOS = {
-  "playmakers-cup": "assets/gallery/playmakers-cup-2026-results.jpg",
-};
+// Homepage photo under the slideshow: from the newest tournament. It stays when the next tournament
+// becomes current (registration, then results), until a newer photo is put here.
+const HOME_LATEST_PHOTO = "assets/gallery/playmakers-cup-2026-results.jpg";
 
 const HOME_EVENT_CARD_PHOTOS = {
   "playmakers-cup": "assets/news/first-playmakers-cup-recap.webp",
   "summer-championship": "assets/news/summer-championship-2025-recap.webp",
-  "winter-fest": "banners/winter-fest-1.png",
+  "winter-fest": "assets/news/winter-fest-2026-recap.webp",
 };
 
 function eventLogoUrl(event) {

@@ -1,16 +1,16 @@
 {
   "configVersion": 5,
   "staticBaseUrl": "https://playmaker-static.onrender.com",
-  "defaultEventId": "51480",
+  "defaultEventId": "61510",
   "appVersion": {
     "minimum": "1.0.0",
     "latest": "3.2.0",
     "updateMessage": "A new version of Playmaker Sports is available with the latest schedules and results."
   },
   "eventOrder": [
-    "51480",
-    "winter-fest-2027",
-    "51438"
+    "61510",
+    "51438",
+    "51480"
   ],
   "socialLinks": {
     "website": "https://www.playmakersports.us",
@@ -46,46 +46,13 @@
     }
   },
   "events": {
-    "winter-fest-2027": {
-      "eventName": "Winter Fest 2027",
-      "dateText": "February 27–28, 2027",
-      "locationText": "Central Park, Santa Clarita, CA",
-      "slug": "winter-fest",
-      "address": "Central Park – 27150 Bouquet Canyon Rd, Santa Clarita, CA 91350",
-      "ageRange": "Boys & Girls, U6–U19",
-      "startDate": "2027-02-27",
-      "endDate": "2027-02-28",
-      "theme": "winter",
-      "logoPath": "/logos/winter-fest.jpg",
-      "fieldMapPath": "/field-maps/winter-fest-2026.jpg",
-      "archived": false,
-      "scraperEnabled": false,
-      "gotsportUrl": null,
-      "registrationUrl": null,
-      "rulesUrl": null,
-      "resultsButtonText": "Schedule (Coming Soon)",
-      "scheduleDisabled": true,
-      "fieldMapDisabled": true,
-      "photoGalleryDisabled": true,
-      "photoGalleryButtonText": "Photo Gallery (Coming Soon)",
-      "previousEvents": [
-        {
-          "eventId": "50767",
-          "label": "2026 Results"
-        },
-        {
-          "eventId": "40700",
-          "label": "2025 Results"
-        }
-      ]
-    },
     "51438": {
       "eventName": "Summer Championship 2026",
-      "dateText": "August 1–2, 2026",
+      "dateText": "August 1\u20132, 2026",
       "locationText": "Arroyo Vista Park, Moorpark, CA",
       "slug": "summer-championship",
-      "address": "Arroyo Vista Park – 4550 Tierra Rejada Rd, Moorpark, CA 93021",
-      "ageRange": "Boys & Girls, U6–U19",
+      "address": "Arroyo Vista Park \u2013 4550 Tierra Rejada Rd, Moorpark, CA 93021",
+      "ageRange": "Boys & Girls, U6\u2013U19",
       "startDate": "2026-08-01",
       "endDate": "2026-08-02",
       "theme": "summer",
@@ -131,18 +98,20 @@
         "refundLines": [
           "Team drop before June 19, 2026 - Full Refund",
           "Team drop after June 19, 2026 - 50% Refund",
-          "Team drop after July 6, 2026 – No Refund"
+          "Team drop after July 6, 2026 \u2013 No Refund"
         ],
-        "cancellationPolicy": "In the unfortunate occurrence of inclement weather or unforeseen circumstances beyond the tournament's control, resulting in a complete cancellation with no games played, Playmaker Sports will provide a 50% refund, OR entry to any Playmaker Sports Event in the next 12 months. Please note that Gotsport fees and credit card processing fees are non-refundable."
+        "cancellationPolicy": "In the unfortunate occurrence of inclement weather or unforeseen circumstances beyond the tournament's control, resulting in a complete cancellation with no games played, Playmaker Sports will provide a 50% refund, OR entry to any Playmaker Sports Event in the next 12 months. Please note that Gotsport fees and credit card processing fees are non-refundable.",
+        "eventName": "Summer Championship 2026",
+        "season": "2026/27"
       }
     },
     "50767": {
       "eventName": "Winter Fest 2026",
-      "dateText": "February 28 – March 1, 2026",
+      "dateText": "February 28 \u2013 March 1, 2026",
       "locationText": "Central Park, Santa Clarita, CA",
       "slug": "winter-fest",
-      "address": "Central Park – 27150 Bouquet Canyon Rd, Santa Clarita, CA 91350",
-      "ageRange": "Boys & Girls, U6–U19",
+      "address": "Central Park \u2013 27150 Bouquet Canyon Rd, Santa Clarita, CA 91350",
+      "ageRange": "Boys & Girls, U6\u2013U19",
       "startDate": "2026-02-28",
       "endDate": "2026-03-01",
       "theme": "winter",
@@ -172,46 +141,40 @@
           "Team drops after January 31, 2026 - No Refund",
           "*Teams participating in State Cup will be eligible for a full refund until February 8."
         ],
-        "cancellationPolicy": "In the unfortunate occurrence of inclement weather or unforeseen circumstances beyond the tournament's control, resulting in a complete cancellation with no games played, Playmaker Sports will provide a 50% refund, OR entry to any Playmaker Sports Event in the next 12 months. Please note that Gotsport fees and credit card processing fees are non-refundable."
+        "cancellationPolicy": "In the unfortunate occurrence of inclement weather or unforeseen circumstances beyond the tournament's control, resulting in a complete cancellation with no games played, Playmaker Sports will provide a 50% refund, OR entry to any Playmaker Sports Event in the next 12 months. Please note that Gotsport fees and credit card processing fees are non-refundable.",
+        "eventName": "Winter Fest 2026",
+        "season": "2025/26"
       }
     },
     "51480": {
-      "eventName": "Playmakers Cup 2026",
-      "dateText": "November 28-29, 2026",
-      "locationText": "Arroyo Vista Park, Moorpark, CA",
       "slug": "playmakers-cup",
-      "address": "Arroyo Vista Park – 4550 Tierra Rejada Rd, Moorpark, CA 93021",
-      "ageRange": "Boys & Girls, U6–U19",
-      "startDate": "2026-11-28",
-      "endDate": "2026-11-29",
-      "theme": "playmakers",
-      "logoPath": "/logos/playmakers-cup.jpg",
-      "fieldMapPath": "/field-maps/playmakers-cup-2026.jpg",
-      "archived": false,
-      "scraperEnabled": true,
-      "scrapeStartDate": "2026-11-28",
-      "scrapeEndDate": "2026-11-29",
-      "scrapeWindowStart": "08:45",
-      "scrapeWindowEnd": "23:59",
-      "scrapeIntervalMinutes": 10,
-      "scrapeDailyWindows": {
-        "2026-11-28": {
-          "start": "08:45",
-          "end": "22:59",
-          "intervalMinutes": 10
-        }
+      "rules": {
+        "refundHeader": "Refund Policy:",
+        "refundLines": [
+          "Team drop before October 4, 2026 - Full Refund",
+          "Team drop before October 30, 2026 - 50% Refund",
+          "Team drop after October 30, 2026 \u2013 No Refund"
+        ],
+        "cancellationPolicy": "In the unfortunate occurrence of inclement weather or unforeseen circumstances beyond the tournament's control, resulting in a complete cancellation with no games played, Playmaker Sports will provide a 50% refund, OR entry to any Playmaker Sports Event in the next 12 months. Please note that Gotsport fees and credit card processing fees are non-refundable.",
+        "eventName": "Playmakers Cup 2026",
+        "season": "2026/27"
       },
-      "gotsportUrl": "https://system.gotsport.com/org_event/events/51480",
-      "registrationUrl": "https://system.gotsport.com/event_regs/8b5d097dcb",
+      "theme": "playmakers",
+      "address": "Arroyo Vista Park \u2013 4550 Tierra Rejada Rd, Moorpark, CA 93021",
+      "endDate": "2026-11-29",
+      "adminUrl": "https://system.gotsport.com/org/79562f500/events/51480/edit",
+      "ageRange": "Boys & Girls, U6\u2013U19",
+      "archived": true,
+      "dateText": "November 28-29, 2026",
+      "logoPath": "/logos/playmakers-cup.jpg",
       "rulesUrl": null,
-      "photoGalleryFolderId": "1M9bHIzbHnPEWKGlyVMM5bN4Rm2JEekNT",
-      "photoUploadFolderId": "1987s-q36VFCUfH_JiaRHt2QnSDcxp_0l",
-      "resultsButtonText": "Schedule & Results",
-      "resultsEventId": null,
-      "scheduleDisabled": false,
-      "fieldMapDisabled": false,
-      "photoGalleryDisabled": false,
-      "photoGalleryButtonText": "Photo Gallery",
+      "eventName": "Playmakers Cup 2026",
+      "startDate": "2026-11-28",
+      "gotsportUrl": "https://system.gotsport.com/org_event/events/51480",
+      "fieldMapPath": "/field-maps/playmakers-cup-2026.jpg",
+      "locationText": "Arroyo Vista Park, Moorpark, CA",
+      "gotsportOrgId": "79562f500",
+      "scrapeEndDate": "2026-11-29",
       "previousEvents": [
         {
           "eventId": "47962",
@@ -226,18 +189,33 @@
           "label": "2024 Results (February)"
         }
       ],
-      "rules": {
-        "refundHeader": "Refund Policy:",
-        "refundLines": [
-          "Team drop before October 4, 2026 - Full Refund",
-          "Team drop before October 30, 2026 - 50% Refund",
-          "Team drop after October 30, 2026 – No Refund"
-        ],
-        "cancellationPolicy": "In the unfortunate occurrence of inclement weather or unforeseen circumstances beyond the tournament's control, resulting in a complete cancellation with no games played, Playmaker Sports will provide a 50% refund, OR entry to any Playmaker Sports Event in the next 12 months. Please note that Gotsport fees and credit card processing fees are non-refundable."
-      },
-      "gotsportOrgId": "79562f500",
+      "resultsEventId": "51480",
+      "scraperEnabled": false,
+      "gotsportEventId": "51480",
+      "registrationUrl": "https://system.gotsport.com/event_regs/8b5d097dcb",
+      "scrapeStartDate": "2026-11-28",
+      "scrapeWindowEnd": "23:59",
+      "fieldMapDisabled": false,
+      "scheduleDisabled": false,
+      "resultsButtonText": "Results",
+      "scrapeWindowStart": "08:45",
       "gotsportScheduleId": "99876",
-      "gotsportMatchListUrl": "https://system.gotsport.com/org/79562f500/schedules/99876/matches"
+      "scrapeDailyWindows": {
+        "2026-11-28": {
+          "start": "08:45",
+          "end": "22:59",
+          "intervalMinutes": 10
+        }
+      },
+      "photoUploadFolderId": "1987s-q36VFCUfH_JiaRHt2QnSDcxp_0l",
+      "gotsportMatchListUrl": "https://system.gotsport.com/org/79562f500/schedules/99876/matches",
+      "photoGalleryDisabled": false,
+      "photoGalleryFolderId": "1M9bHIzbHnPEWKGlyVMM5bN4Rm2JEekNT",
+      "scrapeIntervalMinutes": 10,
+      "gotsportAccountingCode": "PlaymakersCup26",
+      "photoGalleryButtonText": "Photo Gallery",
+      "gotsportRegistrationsUrl": "https://system.gotsport.com/org/79562f500/events/51480/team_registrations?per_page=2500",
+      "archivedDataFile": "ops-51480"
     },
     "47962": {
       "eventName": "Playmakers Cup 2025",
@@ -268,6 +246,56 @@
       "theme": "playmakers",
       "archived": true,
       "archivedDataFile": "playmakers-cup-feb-2024"
+    },
+    "61510": {
+      "eventName": "Winter Fest 2027",
+      "dateText": "February 27\u201328, 2027",
+      "locationText": "Central Park, Santa Clarita, CA",
+      "slug": "winter-fest",
+      "address": "Central Park \u2013 27150 Bouquet Canyon Rd, Santa Clarita, CA 91350",
+      "ageRange": "Boys & Girls, U6\u2013U19",
+      "startDate": "2027-02-27",
+      "endDate": "2027-02-28",
+      "theme": "winter",
+      "logoPath": "/logos/winter-fest.jpg",
+      "fieldMapPath": "/field-maps/winter-fest-2026.jpg",
+      "archived": false,
+      "scraperEnabled": false,
+      "gotsportUrl": "https://system.gotsport.com/org_event/events/61510",
+      "registrationUrl": "https://system.gotsport.com/event_regs/24412a8c1b",
+      "rulesUrl": "https://docs.google.com/document/d/1P9ekqNhbXqdVOE4yQTXWXkH5EJDCHvxl4DWKJMPq5w0/edit",
+      "resultsButtonText": "Schedule (Coming Soon)",
+      "scheduleDisabled": true,
+      "fieldMapDisabled": true,
+      "photoGalleryDisabled": true,
+      "photoGalleryButtonText": "Photo Gallery (Coming Soon)",
+      "previousEvents": [
+        {
+          "eventId": "50767",
+          "label": "2026 Results"
+        },
+        {
+          "eventId": "40700",
+          "label": "2025 Results"
+        }
+      ],
+      "family": "winter-fest",
+      "adminUrl": "https://system.gotsport.com/org/30052/events/61510/edit",
+      "photoGalleryFolderId": "1Xfp2ATKnxodftF8ZmZzzfF5_Qjja2Gqu",
+      "photoUploadFolderId": "1O-YtFULe8uP5PbPD5l1Ln1NeHxypViyq",
+      "photoRejectedFolderId": "1x4boXvTbFrLtHTPIVh8rJC6W0nXeBiXO",
+      "rules": {
+        "refundHeader": "Refund Policy:",
+        "refundLines": [
+          "Team drops before January 18, 2027 - Full Refund",
+          "Team drops before January 30, 2027 - 50% Refund",
+          "Team drops after January 30, 2027 - No Refund",
+          "*Teams participating in State Cup will be eligible for a full refund until February 8, 2027."
+        ],
+        "cancellationPolicy": "In the unfortunate occurrence of inclement weather or unforeseen circumstances beyond the tournament's control, resulting in a complete cancellation with no games played, Playmaker Sports will provide a 50% refund, OR entry to any Playmaker Sports Event in the next 12 months. Please note that Gotsport fees and credit card processing fees are non-refundable.",
+        "eventName": "Winter Fest 2027",
+        "season": "2026/27"
+      }
     }
   }
 }

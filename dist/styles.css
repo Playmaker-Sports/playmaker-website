@@ -2941,7 +2941,7 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.04) 70%);
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.66) 34%, rgba(0, 0, 0, 0.04) 76%);
 }
 
 .home-events-section .event-card-bg {
@@ -2953,11 +2953,6 @@ body {
   filter: saturate(1.08);
 }
 
-.home-events-section .event-story-summer-championship .event-card-bg,
-.home-events-section .event-story-summer-championship:hover .event-card-bg {
-  filter: grayscale(1) contrast(1.06);
-}
-
 .home-events-section .event-card-body {
   position: absolute;
   inset: auto 0 0;
@@ -2967,8 +2962,13 @@ body {
   text-align: left;
 }
 
+/* Sized from the card, not the window, so long names ("CHAMPIONSHIP") are never cut off. */
+.home-events-section .event-story {
+  container-type: inline-size;
+}
+
 .home-events-section .event-name {
-  font-size: clamp(26px, 4vw, 48px);
+  font-size: clamp(18px, 9.4cqi, 48px);
   font-weight: 780;
   letter-spacing: -0.035em;
   line-height: 0.95;

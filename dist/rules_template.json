@@ -2,6 +2,7 @@
   "templateVersion": 2,
   "sections": [
     { "type": "header", "text": "{eventName} Tournament Rules" },
+    { "type": "subHeader", "text": "{season} Season" },
 
     { "type": "text", "text": "This tournament is sanctioned by the United States Specialty Sports Association (USSSA). This is a Class I tournament and is open to all U.S. Soccer affiliates including USYS, US Club Soccer, USSSA, and AYSO teams." },
 

@@ -105,10 +105,14 @@ async function run() {
   if (JSON.stringify(homepageEventNames) !== JSON.stringify(expectedEventNames)) {
     fail(`Homepage events should follow the event settings order ${JSON.stringify(expectedEventNames)} (got ${JSON.stringify(homepageEventNames)})`);
   }
-  const summerCardFilter = await page.locator(".event-story-summer-championship .event-card-bg").evaluate((image) => getComputedStyle(image).filter);
-  if (!summerCardFilter.includes("grayscale(1)")) {
-    fail(`Summer Championship card should be black and white (got ${summerCardFilter})`);
-  }
+  const grayCards = await page.locator("#events-grid .event-card-bg").evaluateAll((images) => images.filter((image) => getComputedStyle(image).filter.includes("grayscale")).length);
+  if (grayCards) fail(`Event cards should all be in color (${grayCards} in black and white)`);
+  const cutNames = await page.locator("#events-grid .event-story").evaluateAll((cards) => cards.filter((card) => {
+    const text = document.createRange();
+    text.selectNodeContents(card.querySelector(".event-name"));
+    return text.getBoundingClientRect().right > card.getBoundingClientRect().right;
+  }).length);
+  if (cutNames) fail(`${cutNames} event card name(s) are cut off`);
   await expectVisible(page, ".home-hero-media.is-active", "Homepage should lead with tournament photography");
   await expectImagesLoaded(page, ".home-hero-media.is-active", "Homepage hero media should load");
   const heroPhotoCount = await page.evaluate(() => HOME_HERO_PHOTOS.length);

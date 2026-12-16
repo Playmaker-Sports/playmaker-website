@@ -18,6 +18,7 @@ If a request needs a fact like that, do one of these and say which:
 | News article | `src/data/news.json` (newest first) + image in `assets/news/` |
 | Homepage wording (not event facts) | `src/data/home.json` |
 | Homepage section under the big photo | `renderHomeUpcoming` in `home-page.js` (follows the current event) |
+| Homepage photo beside the current tournament | `HOME_LATEST_PHOTO` in `site.js` (from the newest tournament; stays until replaced) |
 | Homepage layout | `src/pages/index.content.html` |
 | Event page wording | `src/data/event-marketing.json` |
 | Event page layout or behavior | `src/partials/`, `event-page.js` |
